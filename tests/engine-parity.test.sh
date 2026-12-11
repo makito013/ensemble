@@ -40,7 +40,8 @@ has_heading() { headings "$2" | grep -qxF -- "$1"; }
 #   MODELOS                    -> read as-is from .agents/MODELOS.md
 #   APRENDIZADOS, TEMPLATES    -> read as-is from .agents/ (source-side docs)
 #   QUADRO, REFINAMENTO-FLOW   -> read as-is from .agents/ by gemini/skills/orquestrador
-DOC_ONLY=" APRENDIZADOS MODELOS PIPELINE PLAN-FLOW QUADRO REFINAMENTO-FLOW TEMPLATES TIME-DESIGN-FLOW "
+#   AUTONOMO                   -> read as-is from .agents/ by the autonomous command skills
+DOC_ONLY=" APRENDIZADOS AUTONOMO MODELOS PIPELINE PLAN-FLOW QUADRO REFINAMENTO-FLOW TEMPLATES TIME-DESIGN-FLOW "
 
 personas=()
 for f in "$ROOT"/agentes/*.md; do
@@ -87,6 +88,7 @@ TL|tl|O que você entrega ao Dev
 TL|tl|Tarefas (em ordem de execução)
 TL|tl|Estratégia de testes
 TL|tl|Comandos de verificação
+TL|tl|Auto-verificação antes de entregar
 TL|tl|Decisões pendentes (bloqueantes)
 TL|tl|Suposições adotadas
 DEV|dev|O que você entrega

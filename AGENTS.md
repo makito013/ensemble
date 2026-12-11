@@ -28,7 +28,7 @@ pipeline; siga o fluxo normal do projeto onde `./.agents/` está instalado.
 
 O mesmo vale para `init-project`/`$init-project` e para cada comando auxiliar
 (`orquestrador-fix`, `orquestrador-init`, `orquestrador-plan`, `orquestrador-pr`,
-`orquestrador-quadro`, `orquestrador-refinar`, `orquestrador-status`,
+`orquestrador-quadro`, `orquestrador-refinamento`, `orquestrador-refinar`, `orquestrador-status`,
 `orquestrador-team`, `time-design`) em cada engine. No
 Codex e no Cursor, as skills desses comandos auxiliares são dispatchers finos
 gerados por `scripts/gen-command-dispatchers.sh` a partir de `commands/*.md`:

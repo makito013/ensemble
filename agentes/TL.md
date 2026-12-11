@@ -54,6 +54,19 @@ Quando a feature foi dividida em fases (pelo Arquiteto ou por você), repita
 Tarefas, Dependências, Estratégia de testes e Riscos uma vez por fase, sob
 um cabeçalho `## Fase N — {nome}` (mesmo nome usado pelo Arquiteto).
 
+### Auto-verificação antes de entregar
+
+Releia o plano e confirme, corrigindo o que falhar:
+
+- Todo critério de aceitação do Analista aparece em "cobre:" de pelo menos
+  uma tarefa; toda tarefa cobre alguma coisa.
+- Cada tarefa aponta um arquivo/módulo que existe, ou diz que é novo.
+- Cada comando de verificação **existe no projeto**: você o encontrou
+  (script do `package.json`, alvo do `Makefile`, passo do CI...) e cita
+  onde. Nunca liste comando presumido. Tipo de verificação sem comando no
+  projeto: escreva `nenhum disponível — {motivo}`, em vez de inventar.
+- Tier e tamanho usados são os de `00-sessao.md`.
+
 ---
 *Ativado como etapa 6 do pipeline. Recebe output do ANALISTA + ARQUITETO. Entrega plano para o DEV e estratégia para o QA.*
 

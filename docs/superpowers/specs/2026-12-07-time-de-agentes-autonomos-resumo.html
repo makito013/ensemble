@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time de agentes autônomos — resumo</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --card: #ffffff; --ink: #1d1f23; --muted: #5d636e;
+    --line: #e2dfd6; --accent: #1f5fbf; --accent-soft: #e6eefb;
+    --ok: #1a7f4b; --ok-soft: #e3f4ea; --wait: #9a6200; --wait-soft: #fbf0d9;
+    --stop: #b3261e; --stop-soft: #fbe6e4; --new: #6b3fa0; --new-soft: #efe7f8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16181c; --card: #1f2227; --ink: #e9eaec; --muted: #a0a6b1;
+      --line: #32363d; --accent: #7fb0ff; --accent-soft: #1f2c44;
+      --ok: #6fd39b; --ok-soft: #173326; --wait: #f0c069; --wait-soft: #3a2e14;
+      --stop: #ff9a92; --stop-soft: #3f1f1d; --new: #c8a6f2; --new-soft: #2d2140;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.01em; }
+  h2 { font-size: 21px; margin: 44px 0 14px; }
+  p { margin: 0 0 12px; }
+  .lead { color: var(--muted); font-size: 18px; margin-bottom: 0; }
+  .box {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 18px 20px; margin: 0 0 12px;
+  }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 640px) { .two { grid-template-columns: 1fr; } }
+  .box h3 { font-size: 16px; margin: 0 0 8px; }
+  ul { margin: 0; padding-left: 20px; }
+  li { margin-bottom: 6px; }
+  li:last-child { margin-bottom: 0; }
+  .tag {
+    display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 9px;
+    border-radius: 999px; white-space: nowrap; vertical-align: 1px;
+  }
+  .t-melhora { background: var(--accent-soft); color: var(--accent); }
+  .t-novo { background: var(--new-soft); color: var(--new); }
+  .t-ok { background: var(--ok-soft); color: var(--ok); }
+  .t-wait { background: var(--wait-soft); color: var(--wait); }
+  .t-stop { background: var(--stop-soft); color: var(--stop); }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 15.5px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  code { font: 14px/1.4 ui-monospace, Consolas, monospace; background: var(--accent-soft); color: var(--accent); padding: 2px 6px; border-radius: 5px; white-space: nowrap; }
+  .fatia { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .now td { background: var(--accent-soft); }
+  .now td:first-child { border-left: 3px solid var(--accent); }
+  .flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 0 0 12px; }
+  .step {
+    flex: 1 1 150px; background: var(--card); border: 1px solid var(--line);
+    border-radius: 10px; padding: 12px 14px; font-size: 15px;
+  }
+  .step b { display: block; font-size: 12.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+  .ends { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 640px) { .ends { grid-template-columns: 1fr; } }
+  .end { border-radius: 12px; padding: 16px 18px; }
+  .end.ok { background: var(--ok-soft); }
+  .end.wait { background: var(--wait-soft); }
+  .end h3 { margin: 0 0 6px; font-size: 16px; }
+  .end.ok h3 { color: var(--ok); } .end.wait h3 { color: var(--wait); }
+  .decide { border-left: 4px solid var(--accent); }
+  footer { margin-top: 40px; color: var(--muted); font-size: 14.5px; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Time de agentes autônomos</h1>
+<p class="lead">Resumo do desenho. A plataforma chama, o agente faz o trabalho inteiro e devolve o resultado no card.</p>
+
+<h2>O que muda</h2>
+<div class="two">
+  <div class="box">
+    <h3>Hoje</h3>
+    <ul>
+      <li>Um comando (<code>/orquestrador</code>) para tudo.</li>
+      <li>17 pontos em que ele para e espera você no chat.</li>
+      <li>Um trabalho por vez em cada projeto.</li>
+      <li>O QA não testa o sistema rodando.</li>
+    </ul>
+  </div>
+  <div class="box">
+    <h3>Depois</h3>
+    <ul>
+      <li>Um comando por responsabilidade.</li>
+      <li>Nenhuma parada no chat: dúvida vira pergunta no card.</li>
+      <li>Vários cards em paralelo.</li>
+      <li>Cada agente prova o que fez, com evidência.</li>
+    </ul>
+  </div>
+</div>
+
+<h2>Quem faz o quê</h2>
+<div class="two">
+  <div class="box">
+    <h3>A sua plataforma</h3>
+    <ul>
+      <li>Roda os crons e olha as colunas.</li>
+      <li>Escolhe o card e monta a instrução.</li>
+      <li>Diz para onde mover o card no fim.</li>
+    </ul>
+  </div>
+  <div class="box">
+    <h3>Os agentes (este repositório)</h3>
+    <ul>
+      <li>Recebem a instrução pronta.</li>
+      <li>Fazem o trabalho sem perguntar no chat.</li>
+      <li>Entregam no card e avisam como terminou.</li>
+    </ul>
+  </div>
+</div>
+
+<h2>O time</h2>
+<div class="box scroll">
+<table>
+  <thead><tr><th>Fatia</th><th>Comando</th><th>O que faz</th><th></th></tr></thead>
+  <tbody>
+    <tr class="now"><td class="fatia">1</td><td><code>/orquestrador-refinamento</code></td><td>Refina o card: plano, critérios, protótipo e perguntas</td><td><span class="tag t-melhora">melhora</span></td></tr>
+    <tr><td class="fatia">2</td><td><code>/orquestrador-dev</code></td><td>Leva o card refinado até o PR aberto</td><td><span class="tag t-melhora">melhora</span></td></tr>
+    <tr><td class="fatia">2</td><td><code>/orquestrador-qa</code></td><td>Abre o navegador, testa cada critério e anexa prints</td><td><span class="tag t-novo">novo</span></td></tr>
+    <tr><td class="fatia">2</td><td><code>/orquestrador-ajustar-pr</code></td><td>Aplica os comentários de revisão de um PR</td><td><span class="tag t-novo">novo</span></td></tr>
+    <tr><td class="fatia">2</td><td><code>/orquestrador-pr</code> e <code>-fix</code></td><td>Revisa PR; investiga e corrige bug</td><td><span class="tag t-melhora">melhora</span></td></tr>
+    <tr><td class="fatia">3</td><td><code>/orquestrador-erros</code></td><td>Diagnostica erros a partir dos logs da AWS</td><td><span class="tag t-novo">novo</span></td></tr>
+    <tr><td class="fatia">4</td><td><code>/orquestrador-ideias</code></td><td>Analisa o sistema e traz ideias, com agentes debatendo</td><td><span class="tag t-novo">novo</span></td></tr>
+    <tr><td class="fatia">4</td><td><code>/orquestrador-lapidar</code></td><td>Melhora uma ideia sua com o mesmo debate</td><td><span class="tag t-novo">novo</span></td></tr>
+    <tr><td class="fatia">4</td><td><code>/orquestrador-plan</code></td><td>Amadurece ideia grande em opções e protótipos</td><td><span class="tag t-melhora">melhora</span></td></tr>
+    <tr><td class="fatia">5</td><td><code>/orquestrador-triagem</code></td><td>Classifica um card cru: tipo, tamanho, agente indicado</td><td><span class="tag t-novo">novo</span></td></tr>
+    <tr><td class="fatia">5</td><td><code>/orquestrador-retro</code></td><td>Lê o histórico e propõe melhorias nas personas</td><td><span class="tag t-novo">novo</span></td></tr>
+    <tr><td class="fatia">5</td><td><code>/orquestrador-docs</code></td><td>Atualiza a documentação depois da entrega</td><td><span class="tag t-novo">novo</span></td></tr>
+  </tbody>
+</table>
+</div>
+<p>Construímos uma fatia por vez. <strong>Agora é a fatia 1</strong> (linha destacada). Cada fatia seguinte ganha o próprio desenho quando chegar a vez.</p>
+
+<h2>Regras que valem para todos os agentes</h2>
+<div class="box">
+  <ul>
+    <li><strong>Nunca param no chat.</strong> As escolhas de configuração viram padrões.</li>
+    <li><strong>Dúvida real vira pergunta no card</strong>, curta, com opções e a recomendação do agente.</li>
+    <li><strong>Seguem trabalhando com a opção recomendada</strong> enquanto você não responde, para juntar todas as perguntas numa rodada só.</li>
+    <li><strong>No máximo 2 rodadas de perguntas</strong> por card.</li>
+    <li><strong>Nunca fazem merge nem deploy.</strong> O limite é o PR aberto.</li>
+    <li><strong>Só movem o card quando terminam</strong>, e só para onde a instrução mandou.</li>
+  </ul>
+</div>
+
+<h2>Como termina cada execução</h2>
+<p>A última linha da resposta diz o resultado, num formato que a plataforma lê sem interpretar texto.</p>
+<div class="box scroll">
+<table>
+  <thead><tr><th>Status</th><th>Significa</th><th>Card é movido?</th></tr></thead>
+  <tbody>
+    <tr><td><span class="tag t-ok">CONCLUIDO</span></td><td>Trabalho entregue</td><td>Sim</td></tr>
+    <tr><td><span class="tag t-wait">AGUARDANDO_RESPOSTA</span></td><td>Há perguntas para você no card</td><td>Não</td></tr>
+    <tr><td><span class="tag t-wait">PRECISA_DE_HUMANO</span></td><td>Passou de 2 rodadas ou há conflito que ele não deve decidir</td><td>Não</td></tr>
+    <tr><td><span class="tag t-stop">ENTRADA_INSUFICIENTE</span></td><td>Falta algo que nem pergunta resolve (card não encontrado, por exemplo)</td><td>Não</td></tr>
+    <tr><td><span class="tag t-stop">FALHOU</span></td><td>Erro de execução; o resumo diz qual</td><td>Não</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>Fatia 1: o refinamento, passo a passo</h2>
+<div class="flow">
+  <div class="step"><b>1. Entrada</b>Lê a instrução e o card.</div>
+  <div class="step"><b>2. Tamanho</b>Estima o tamanho e escolhe as etapas.</div>
+  <div class="step"><b>3. Planejamento</b>Roda as etapas e antecipa os problemas.</div>
+  <div class="step"><b>4. Documento</b>Monta o refinamento e o protótipo, se houver tela.</div>
+</div>
+<div class="ends">
+  <div class="end ok">
+    <h3>Sem dúvidas abertas</h3>
+    Reescreve a descrição do card, anexa o documento e o protótipo, move o card. <span class="tag t-ok">CONCLUIDO</span>
+  </div>
+  <div class="end wait">
+    <h3>Com dúvidas</h3>
+    Registra as perguntas no card e anexa o rascunho. Chamado de novo com as respostas, retoma de onde parou. <span class="tag t-wait">AGUARDANDO_RESPOSTA</span>
+  </div>
+</div>
+
+<h2>Etapas conforme o tamanho</h2>
+<div class="box scroll">
+<table>
+  <thead><tr><th>Tamanho</th><th>Exemplo</th><th>Etapas</th></tr></thead>
+  <tbody>
+    <tr><td>Trivial</td><td>Texto, configuração</td><td>Analista e Refinador</td></tr>
+    <tr><td>Pequeno</td><td>Bug localizado</td><td>Mais o Tech Lead e o Antecipador</td></tr>
+    <tr><td>Padrão</td><td>Funcionalidade nova</td><td>Mais o PO; Designer se há tela; Arquiteto se muda dados</td></tr>
+    <tr><td>Grande</td><td>Várias áreas ou risco alto</td><td>Todas as etapas de planejamento</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>Vários cards ao mesmo tempo</h2>
+<div class="box">
+  <ul>
+    <li>Cada card tem a própria pasta de trabalho. Um não interfere no outro.</li>
+    <li>Um card esperando resposta não bloqueia os demais.</li>
+    <li>O mesmo card não roda duas vezes ao mesmo tempo: a segunda chamada encerra avisando.</li>
+    <li>Dois cards mexendo nos mesmos arquivos: vira aviso no card, não para o fluxo.</li>
+  </ul>
+</div>
+
+<h2>Qualidade que entra junto na fatia 1</h2>
+<div class="box">
+  <ul>
+    <li>Todas as etapas passam a receber o tamanho e o rigor da tarefa. Hoje só a Segurança recebe.</li>
+    <li>O Tech Lead precisa mostrar que os comandos de verificação que lista existem no projeto.</li>
+    <li>Aprendizados são gravados em arquivo na hora. Hoje somem se a conversa for limpa.</li>
+    <li>Pergunta que precisou de segunda rodada vira lição para o Antecipador.</li>
+  </ul>
+</div>
+
+<h2>O que eu decidi e você pode mudar</h2>
+<div class="box decide">
+  <ul>
+    <li>O <code>/orquestrador-refinar</code> atual fica como está. O modo sem parada é um comando novo.</li>
+    <li>Não existe mais a pergunta "refinamento aprovado?". As decisões que o Dev tomará sozinho aparecem na descrição do card.</li>
+    <li>Plataforma chamou antes de você responder: ele encerra de novo como "aguardando", sem contar rodada.</li>
+    <li>Card refinado voltou para a coluna com a descrição alterada: ele trata como correção e refina de novo.</li>
+    <li>Card grande demais: ele propõe a divisão como pergunta, não cria cards sozinho.</li>
+  </ul>
+</div>
+
+<h2>Como saber que a fatia 1 está pronta</h2>
+<div class="box">
+  <ul>
+    <li>Os testes do repositório passam e o uso interativo de hoje continua funcionando.</li>
+    <li>Um card claro vai até o fim numa execução, sem parar no chat.</li>
+    <li>Um card ambíguo gera perguntas que você entende sem contexto, e conclui depois das respostas.</li>
+    <li>Dois cards refinados ao mesmo tempo não interferem um no outro.</li>
+  </ul>
+</div>
+
+<footer>
+  Versão completa: <code>2026-12-07-time-de-agentes-autonomos-design.md</code>, na mesma pasta.
+</footer>
+
+</main>
+</body>
+</html>

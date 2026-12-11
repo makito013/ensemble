@@ -142,7 +142,7 @@ do projeto:
 
 | IA | Materializa | Onde |
 |----|--------------|------|
-| Claude | `.agents/` (29 arquivos: 21 personas + `PIPELINE.md` + 7 documentos sob demanda — `MODELOS.md`, `TIME-DESIGN-FLOW.md`, `PLAN-FLOW.md`, `REFINAMENTO-FLOW.md`, `QUADRO.md`, `APRENDIZADOS.md`, `TEMPLATES.md` — e os scripts em `.agents/scripts/`) + `.claude/commands/` (comandos `orquestrador*`, `time-design`) + `.claude/skills/coding-standards/` | Raiz do projeto |
+| Claude | `.agents/` (30 arquivos: 21 personas + `PIPELINE.md` + 8 documentos sob demanda — `MODELOS.md`, `TIME-DESIGN-FLOW.md`, `PLAN-FLOW.md`, `REFINAMENTO-FLOW.md`, `QUADRO.md`, `AUTONOMO.md`, `APRENDIZADOS.md`, `TEMPLATES.md` — e os scripts em `.agents/scripts/`) + `.claude/commands/` (comandos `orquestrador*`, `time-design`) + `.claude/skills/coding-standards/` | Raiz do projeto |
 | Antigravity / Gemini CLI | Cópia de `gemini/skills/` | `.agents/skills/` |
 | Codex CLI (OpenAI) | Bloco delimitado (aplicado via `scripts/agents-md-block.sh`, determinístico) a partir de `codex/AGENTS-block.md` + cópia de `codex/skills/` | Bloco em `AGENTS.md` da raiz do projeto + `.codex/skills/` |
 | Cursor | Cópia de `cursor/skills/` + regra `cursor/rules/coding-standards.mdc` (`alwaysApply: true`) | `.cursor/skills/` + `.cursor/rules/` |
@@ -170,7 +170,7 @@ regra é o mesmo nas quatro.
 **Cobertura de comandos:** Codex e Cursor têm uma skill para cada comando do
 lado Claude — `orquestrador`, `init-project`, `orquestrador-fix`,
 `orquestrador-init`, `orquestrador-plan`, `orquestrador-pr`,
-`orquestrador-quadro`, `orquestrador-refinar`, `orquestrador-status`,
+`orquestrador-quadro`, `orquestrador-refinamento`, `orquestrador-refinar`, `orquestrador-status`,
 `orquestrador-team` e `time-design` —, todas só por
 invocação explícita (`$<nome>` no Codex, `/<nome>` no Cursor). Exceto
 `orquestrador` e `init-project` (escritas à mão), elas são dispatchers finos
@@ -202,7 +202,7 @@ agentes-pipeline/
 │   ├── PIPELINE.md         ← núcleo
 │   ├── REFINADOR.md        ← fecha o Time de Refinamento
 │   ├── MODELOS.md, TIME-DESIGN-FLOW.md, PLAN-FLOW.md,
-│   │   REFINAMENTO-FLOW.md, QUADRO.md,
+│   │   REFINAMENTO-FLOW.md, QUADRO.md, AUTONOMO.md,
 │   │   APRENDIZADOS.md, TEMPLATES.md   ← documentos lidos só sob demanda
 │   ├── scripts/            ← detect-projects.sh, pipeline-status.sh,
 │   │                         review-input.sh, design-snapshot.mjs,
@@ -231,7 +231,7 @@ agentes-pipeline/
 │
 └── gemini/                 ← formato Antigravity / Gemini CLI
     ├── README.md           ← instruções específicas do Antigravity (árvore completa)
-    └── skills/             ← 33 skills: pipeline, comandos auxiliares,
+    └── skills/             ← 35 skills: pipeline, comandos auxiliares,
                               Time de Design e continuidade
 ```
 
@@ -420,6 +420,36 @@ ninguém perguntar de novo.
 tarefa `pronto` no quadro; depois, você ou outro dev desenvolve com
 `/orquestrador <id-da-tarefa>`, que pula o planejamento e entrega ao Dev o
 refinamento e o planejamento integral anexados ao cartão.
+
+### Modo autônomo (chamado por uma plataforma)
+
+`/orquestrador-refinamento <instrução>` faz o mesmo refinamento **sem
+ninguém no chat**. Quem chama é uma plataforma (um cron que olha as colunas
+de um board, por exemplo): ela escolhe o cartão e manda a instrução pronta,
+dizendo qual é a demanda, como registrar perguntas e anexos no cartão e o
+que fazer ao concluir. O agente:
+
+- não roda o assistente nem para em gate — as etapas saem do tamanho da
+  demanda (trivial, pequeno, padrão, grande);
+- transforma dúvida real em pergunta **no cartão**, curta, com opções e
+  recomendação, e segue trabalhando com a opção recomendada como
+  provisória para juntar todas as perguntas numa rodada (teto: 2 rodadas);
+- guarda o estado na pasta do próprio cartão, com trava por cartão — vários
+  cartões podem ser refinados ao mesmo tempo no mesmo projeto;
+- chamado de novo no mesmo cartão, lê as respostas e retoma de onde parou;
+- nunca faz merge, deploy nem move o cartão para onde a instrução não
+  mandou;
+- termina com uma última linha legível por máquina: `STATUS=CONCLUIDO`,
+  `STATUS=AGUARDANDO_RESPOSTA`, `STATUS=ENTRADA_INSUFICIENTE`,
+  `STATUS=PRECISA_DE_HUMANO` ou `STATUS=FALHOU`. Só em `CONCLUIDO` o
+  fechamento pedido na instrução é executado.
+
+O contrato completo e um modelo de instrução para configurar na plataforma
+estão em `.agents/AUTONOMO.md`. O `/orquestrador-refinar` interativo
+continua existindo, sem mudança. É o primeiro comando autônomo de uma
+série (desenvolvimento até o PR, QA de navegador, análise de erros,
+ideias): o desenho geral está em
+`docs/superpowers/specs/2026-12-07-time-de-agentes-autonomos-design.md`.
 
 ### Quadro de tarefas (contexto descentralizado)
 
