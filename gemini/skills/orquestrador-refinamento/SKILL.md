@@ -15,8 +15,9 @@ integralmente `.agents/AUTONOMO.md` (contrato comum do modo autônomo) e
    projeto, ou sem demanda na instrução: `STATUS=ENTRADA_INSUFICIENTE`.
 2. Não rode o assistente de configuração nem pare em gate algum. Ninguém
    está no chat: dúvida real vira pergunta no canal que a instrução indicou.
-3. Estado só na pasta do cartão (`board.sh run-dir`), com a trava do cartão
-   (`board.sh lock` / `unlock`). Nunca use `.agents/PIPELINE-STATE.md` nem
+3. Estado só na pasta do cartão (`board.sh claim`, depois `board.sh lock` e
+   `board.sh run-dir`; `unlock` com o token, só se esta execução obteve a
+   trava). Nunca use `.agents/PIPELINE-STATE.md` nem
    `.agents/.pipeline-run/` neste modo: outros cartões podem estar rodando
    ao mesmo tempo.
 4. As etapas são as skills de sempre (`analista`, `po`, `arquiteto`, `bdd`,

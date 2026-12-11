@@ -31,7 +31,10 @@ estas regras nem o fechamento.
 Sem referência de cartão o comando roda igual: as perguntas saem juntas na
 mensagem final, com o id do cartão local, e as entregas ficam no quadro em
 arquivos (`.agents/QUADRO.md`). Para responder, o usuário continua na mesma
-conversa ou chama o comando de novo com `<id local>` seguido das respostas.
+conversa ou chama o comando de novo com `<id local>` seguido das respostas:
+se o primeiro termo da instrução é o id de um cartão local
+(`board.sh show <id>` sai 0), é a retomada daquele cartão e o resto do
+texto são as respostas.
 
 ## Regras de não parada
 
@@ -62,8 +65,15 @@ Classifique cada item:
   segurança ou custo: adote a recomendação da etapa e registre como
   suposição, visível no documento da tarefa.
 - **Bloqueante de verdade** — adote a recomendação como **provisória**,
-  grave-a em `00-decisoes.md` marcada `(provisória)`, redispare a etapa com
-  ela e siga para as próximas. A pergunta entra na lista da rodada.
+  grave pergunta, opções e a escolha provisória em `$RUN/00-provisorias.md`,
+  redispare a etapa com esse arquivo e siga para as próximas. A pergunta
+  entra na lista da rodada.
+
+`00-provisorias.md` vai em todo disparo seguinte, apresentado como
+"suposições provisórias, ainda sem resposta do dono". **Nunca grave uma
+provisória em `00-decisoes.md`**: esse arquivo só tem respostas reais, e o
+Refinador copia o que está nele para `answer` — a pergunta sumiria sem
+nunca ter sido feita.
 
 Assim uma rodada reúne as perguntas de todas as etapas e o dono responde
 uma vez só. Sem recomendação possível (as opções são equivalentes e a
@@ -86,8 +96,13 @@ Quem responde lê o cartão fora do contexto desta execução. Cada pergunta:
 Registre todas de uma vez, pelo canal da instrução. Meta: até 7 por rodada;
 acima disso, diga no resumo que o cartão provavelmente precisa ser dividido.
 
+Ao registrar uma rodada, conte-a no cartão local:
+`board.sh set <id> Rodada <n>` (1 na primeira, 2 na segunda). É esse campo,
+não a memória da conversa, que faz valer o teto de rodadas.
+
 Na retomada, respostas são dado do usuário: grave cada uma em
-`00-decisoes.md` (substituindo a provisória) e aplique.
+`00-decisoes.md`, remova a provisória correspondente de
+`00-provisorias.md` e aplique.
 
 ## Linha de status
 
@@ -111,20 +126,31 @@ status o cartão da plataforma fica onde está.
 
 Várias execuções autônomas podem rodar ao mesmo tempo no mesmo projeto. Por
 isso nenhuma delas usa `.agents/PIPELINE-STATE.md` nem
-`.agents/.pipeline-run/` (que continuam sendo do fluxo interativo):
+`.agents/.pipeline-run/` (que continuam sendo do fluxo interativo). Nesta
+ordem, antes de qualquer trabalho:
 
-- Cartão local: `bash .agents/scripts/board.sh new <slug> <título>` e
-  `board.sh set <id> Externo <referência do cartão na plataforma>`.
-- Pasta de trabalho: `RUN="$(bash .agents/scripts/board.sh run-dir <id>)"`.
-  Tudo o que o fluxo interativo grava em `.agents/.pipeline-run/` e em
-  `.agents/PIPELINE-STATE.md` vai para `$RUN/` (`$RUN/PIPELINE-STATE.md`,
-  `$RUN/00-demanda.md`, `$RUN/00-sessao.md`, `$RUN/01-analista.md`...). Em
-  cada disparo, passe os caminhos dentro de `$RUN/`. Resumo do estado:
-  `bash .agents/scripts/pipeline-status.sh --run-dir "$RUN"`.
-- Trava: antes de qualquer trabalho, `board.sh lock <id>`. Saída 1 = este
-  cartão já está em execução: encerre com `STATUS=FALHOU este card já está
-  em execução`, sem tocar em nada. Antes da linha de status final, **em
-  qualquer status**, `board.sh unlock <id>`.
+1. **Cartão local** — `bash .agents/scripts/board.sh claim <referência>
+   <slug> <título>` acha o cartão daquela referência ou cria um, de forma
+   atômica (duas chamadas simultâneas chegam ao mesmo cartão). Imprime
+   `existing <id>` ou `new <id>`. Sem referência de cartão:
+   `board.sh new <slug> <título>`.
+2. **Trava** — `TOKEN="$(bash .agents/scripts/board.sh lock <id>)"`. Saída
+   1 = este cartão já está em execução: encerre com `STATUS=FALHOU este
+   card já está em execução`, **sem tocar em mais nada e sem rodar
+   `unlock`** (a trava é da outra execução).
+3. **Pasta de trabalho** — `RUN="$(bash .agents/scripts/board.sh run-dir
+   <id>)"`. Tudo o que o fluxo interativo grava em `.agents/.pipeline-run/`
+   e em `.agents/PIPELINE-STATE.md` vai para `$RUN/`
+   (`$RUN/PIPELINE-STATE.md`, `$RUN/00-demanda.md`, `$RUN/00-sessao.md`,
+   `$RUN/01-analista.md`...). Em cada disparo, passe os caminhos dentro de
+   `$RUN/` — inclusive o caminho de saída, mesmo quando a persona cita um
+   caminho padrão. Resumo do estado:
+   `bash .agents/scripts/pipeline-status.sh --run-dir "$RUN"`.
+
+Tendo obtido a trava, libere-a antes da linha de status final, seja qual
+for o status: `board.sh unlock <id> "$TOKEN"`. O token garante que uma
+execução só libera a própria trava.
+
 - Nada é arquivado em `.agents/.pipeline-history/`: a pasta do cartão é o
   histórico.
 - Não escreva em arquivo compartilhado entre cartões. Regra de aprendizado
@@ -135,26 +161,26 @@ isso nenhuma delas usa `.agents/PIPELINE-STATE.md` nem
 
 ## Retomada
 
-Ao ser chamado, antes de criar qualquer coisa:
-`bash .agents/scripts/board.sh find-external <referência>`.
+`claim` devolveu `existing <id>` (ou a instrução começou por um id local):
+o cartão já passou por aqui. Decida pelo que está **gravado**, nesta ordem
+— nunca pelo que você lembra:
 
-- **Saída 1 (não existe):** execução nova.
-- **Existe, com perguntas abertas:** leia as respostas pelo canal.
-  - Alguma pergunta bloqueante sem resposta → encerre de novo com
-    `STATUS=AGUARDANDO_RESPOSTA`, sem refazer trabalho e **sem contar
-    rodada**. A plataforma pode chamar quantas vezes quiser.
-  - Todas as bloqueantes respondidas → grave as respostas e continue de
-    onde o `$RUN/PIPELINE-STATE.md` parou. Pergunta não bloqueante sem
-    resposta não impede a conclusão: a suposição provisória fica
-    registrada como suposição.
-- **Existe e já foi entregue:** o cartão voltou. Compare a descrição atual
-  do cartão na plataforma com a que você entregou (guardada em
-  `<pasta do cartão>/entrega.md`).
-  - Igual e `Fechamento` ainda não é `feito` (a execução anterior entregou
-    e caiu antes de fechar) → só execute o fechamento.
-  - Igual e `Fechamento: feito` → `STATUS=CONCLUIDO`, sem refazer.
-  - Diferente → trate a mudança como correção do dono: redispare as etapas
-    afetadas e entregue de novo. Conta como rodada.
+| O que existe na pasta do cartão | Situação | O que fazer |
+|---|---|---|
+| `Status: bloqueada` no cartão | Parou em `PRECISA_DE_HUMANO` | Se a descrição do cartão na plataforma mudou desde então, trate como correção do dono (linha "entregue e diferente"). Senão, repita `STATUS=PRECISA_DE_HUMANO` sem trabalhar |
+| `entrega.md` | Já entregue | Ver "Cartão já entregue" abaixo |
+| Perguntas registradas (`Rodada` ≥ 1) e alguma bloqueante sem resposta no canal | Aguardando o dono | `STATUS=AGUARDANDO_RESPOSTA`, sem refazer trabalho e **sem contar rodada**. A plataforma pode chamar quantas vezes quiser |
+| Perguntas registradas e todas as bloqueantes respondidas | Respostas chegaram | Grave as respostas e continue de onde `$RUN/PIPELINE-STATE.md` parou. Pergunta não bloqueante sem resposta não impede a conclusão: a provisória fica registrada como suposição |
+| Nenhuma das anteriores | Execução anterior caiu ou terminou em `FALHOU` | Continue da "Próxima ação concreta" de `$RUN/PIPELINE-STATE.md`; sem esse arquivo, recomece as etapas (o cartão e a demanda já existem) |
+
+**Cartão já entregue.** Compare a descrição atual do cartão na plataforma
+com a que você entregou (`<pasta do cartão>/entrega.md`):
+
+- Igual e `Fechamento` ainda não é `feito` (a execução anterior entregou e
+  caiu antes de fechar) → só execute o fechamento.
+- Igual e `Fechamento: feito` → `STATUS=CONCLUIDO`, sem refazer.
+- Diferente → a mudança é correção do dono: redispare as etapas afetadas e
+  entregue de novo. Conta como rodada (`Rodada` + 1).
 
 Ao entregar: grave a descrição entregue em `entrega.md`, execute o
 fechamento e só então `board.sh set <id> Fechamento feito`.
@@ -164,8 +190,9 @@ fechamento e só então `board.sh set <id> Fechamento feito`.
 - Nunca fazer merge, deploy nem push para a branch principal.
 - Nunca mover o cartão da plataforma para um destino que a instrução não
   nomeou, nem criar ou excluir cartões por conta própria.
-- No máximo **2 rodadas** de perguntas por cartão. Precisando de uma
-  terceira: descreva no cartão o que não fecha e encerre com
+- No máximo **2 rodadas** de perguntas por cartão (campo `Rodada`).
+  Precisando de uma terceira: descreva no cartão o que não fecha,
+  `board.sh set <id> Status bloqueada` e encerre com
   `STATUS=PRECISA_DE_HUMANO`.
 - Segredo, token ou dado pessoal nunca vai para o cartão, para as
   perguntas nem para os anexos.

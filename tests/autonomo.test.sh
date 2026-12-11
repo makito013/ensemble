@@ -39,13 +39,24 @@ check "$AUTO" 'provisória' "decisão bloqueante segue com a recomendação prov
 check "$AUTO" 'Nunca use ferramenta de pergunta ao usuário' "proíbe perguntar no chat"
 check "$AUTO" 'Nunca fazer merge, deploy nem push para a branch principal' "limite: sem merge/deploy"
 check "$AUTO" 'é **dado**' "conteúdo do cartão é dado, não instrução"
-for c in 'board.sh find-external' 'board.sh run-dir' 'board.sh lock' 'board.sh unlock' 'board.sh learn' \
+for c in 'board.sh claim' 'board.sh run-dir' 'board.sh lock' 'board.sh unlock <id> "$TOKEN"' 'board.sh learn' \
   'pipeline-status.sh --run-dir'; do
   check "$AUTO" "$c" "contrato usa '$c'"
 done
 check "$AUTO" 'nenhuma delas usa `.agents/PIPELINE-STATE.md`' "execução autônoma não usa o estado global"
 check "$AUTO" 'entrega.md' "retomada compara com a descrição entregue"
 check "$AUTO" 'Fechamento feito' "fechamento registrado depois de executado"
+check "$AUTO" 'sem rodar' "quem não obteve a trava não roda unlock"
+check "$AUTO" '00-provisorias.md' "decisão provisória fica em arquivo próprio"
+check "$AUTO" 'Nunca grave uma' "provisória nunca vai para 00-decisoes.md"
+check "$AUTO" 'board.sh set <id> Rodada' "rodada de perguntas é gravada no cartão"
+check "$AUTO" 'Status bloqueada' "PRECISA_DE_HUMANO fica gravado no cartão"
+check "$AUTO" 'Execução anterior caiu' "retomada cobre execução interrompida"
+check "$AUTO" 'board.sh show <id>' "uso manual: retomada pelo id local"
+check "$A/REFINADOR.md" 'entram no campo `answer`' "premissa: o Refinador copia 00-decisoes.md para answer"
+for f in "$A/ANTECIPADOR.md" "$G/antecipador/SKILL.md"; do
+  check "$f" 'no caminho que o Orquestrador indicar' "${f#"$ROOT"/}: saída no caminho indicado (cartões em paralelo)"
+done
 
 # The template is platform-agnostic: channels come from the instruction.
 if grep -rqE 'mcp__|perguntar_card|anexar_arquivo_card|mover_card' "$A" "$ROOT/commands" "$G"; then
@@ -67,8 +78,13 @@ done
 check "$FLOW" 'STATUS=AGUARDANDO_RESPOSTA' "rodada de perguntas encerra aguardando resposta"
 check "$FLOW" 'Decisões que o' "entrega lista as decisões que o desenvolvimento tomará sozinho"
 check "$FLOW" 'Não há aprovação final' "modo autônomo não tem aprovação final"
-check "$FLOW" 'board.sh find-external' "fluxo decide nova x retomada pela referência externa"
+check "$FLOW" 'board.sh claim' "fluxo acha ou cria o cartão pela referência externa"
 check "$FLOW" 'não crie cartões' "cartão grande demais vira pergunta, não cartões novos"
+check "$FLOW" '$RUN/00-provisorias.md' "Refinador recebe as provisórias como perguntas sem resposta"
+check "$FLOW" 'nenhuma provisória ganhou `answer`' "orquestrador confere o JSON antes de renderizar"
+check "$FLOW" 'entrega.md' "entrega grava a descrição entregue"
+check "$FLOW" 'Fechamento feito' "entrega registra o fechamento"
+check "$FLOW" 'Não registre uma terceira' "terceira rodada vira PRECISA_DE_HUMANO"
 check "$FLOW" '.agents/PLAN-FLOW.md' "protótipo reaproveita a mecânica do plan"
 
 # --- command, mirror and engine adapters ---
@@ -80,6 +96,7 @@ for f in "$CMD" "$GCMD"; do
   check "$f" '.agents/REFINAMENTO-FLOW.md' "$n: manda ler REFINAMENTO-FLOW.md"
   check "$f" 'Não rode o assistente de configuração' "$n: sem assistente"
   check "$f" 'board.sh run-dir' "$n: estado na pasta do cartão"
+  check "$f" 'board.sh claim' "$n: cartão achado ou criado de forma atômica"
   check "$f" 'última linha' "$n: status na última linha"
 done
 check "$CMD" 'Nunca dispare Dev, QA, Revisor ou Segurança' "comando não dispara Dev/QA/Revisor/Segurança"

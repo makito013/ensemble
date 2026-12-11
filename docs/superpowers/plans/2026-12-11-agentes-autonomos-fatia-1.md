@@ -45,7 +45,9 @@
   - `board.sh find-external <ref...>` — imprime o id do cartão cujo campo `Externo` é exatamente `<ref>` (comparação do valor inteiro, sem espaços nas pontas); exit 1 e nada em stdout se não houver. Mais de um: imprime o atualizado mais recentemente.
   - `board.sh run-dir <id>` — cria se preciso e imprime `<board_dir>/tarefas/<id>/run`.
   - `board.sh lock <id> [max-age-minutes]` — trava atômica via `mkdir <card>/.lock`; grava `<card>/.lock/created` com epoch. Exit 0 ao adquirir; exit 1 com mensagem `cartão em execução: <id>` se já travado e mais novo que `max-age-minutes` (padrão 180); trava mais velha é assumida (exit 0, loga `trava abandonada assumida` no cartão).
-  - `board.sh unlock <id>` — remove a trava; idempotente.
+  - `board.sh unlock <id> <token>` — remove a trava só se `<token>` (impresso pelo `lock`) ainda é o dono; idempotente.
+  - `board.sh claim <ref> <slug> <title...>` — acha ou cria o cartão da referência externa de forma atômica; imprime `existing <id>` ou `new <id>`.
+  - `Rodada` entra em `FIELDS` (contador de rodadas de perguntas).
   - `board.sh learn <id> <PERSONA.md> <rule...>` — acrescenta `- <data> (persona: <PERSONA.md>): <rule>` em `<card>/aprendizados-candidatos.md`.
   - `board.sh learnings` — imprime todas as candidatas de todos os cartões, prefixadas pelo id; "nenhuma candidata" se vazio.
   - `share` passa a gravar `<SHARED_DIR>/.gitignore` com `tarefas/*/run/`, `tarefas/*/.lock/` e `tarefas/*/aprendizados-candidatos.md`.
@@ -132,3 +134,14 @@ Fluxo da seção: os 8 passos da parte B do spec. A seção existente "/orquestr
 - [ ] **Step 4:** Push e abertura do PR.
 
 O ensaio real descrito no spec (cards de verdade num projeto com `.agents/` atualizado) depende de o dono atualizar o projeto-alvo e escolher os cards; fica registrado no PR como validação pendente.
+
+## Ajustes depois da revisão do branch
+
+A revisão independente do diff levou a mudanças em relação às interfaces
+acima: a trava passou a ter dono (token) e a respeitar trava recém-criada;
+`claim` substituiu o par `find-external` + `new` no fluxo; decisões
+provisórias ficam em `$RUN/00-provisorias.md` (o Refinador copia
+`00-decisoes.md` para `answer`); a rodada de perguntas é gravada no campo
+`Rodada`; a retomada decide por estado gravado, incluindo execução
+interrompida e `PRECISA_DE_HUMANO` (`Status bloqueada`); o Antecipador
+grava no caminho indicado pelo Orquestrador.

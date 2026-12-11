@@ -60,27 +60,76 @@ run_two="$(b run-dir "$two")"
 [[ "$(b run-dir "$one")" == "$run_one" ]] && pass "run-dir é idempotente" || bad "run-dir mudou na 2ª chamada"
 [[ "$(rc_of b run-dir nao-existe)" == 1 ]] && pass "run-dir recusa cartão inexistente" || bad "run-dir de cartão inexistente"
 
-# --- per-card lock ---
-[[ "$(rc_of b lock "$one")" == 0 ]] && pass "lock adquire a trava" || bad "lock falhou"
+# --- per-card lock (exclusive, owned by a token) ---
+tok="$(b lock "$one")"
+[[ -n "$tok" ]] && pass "lock adquire a trava e devolve o token" || bad "lock sem token"
 [[ "$(rc_of b lock "$one")" == 1 ]] && pass "segunda chamada no mesmo cartão é recusada" || bad "lock duplicado aceito"
 msg="$(b lock "$one" 2>&1 || true)"
 grep -q "cartão em execução: $one" <<<"$msg" && pass "recusa diz qual cartão está em execução" || bad "mensagem da trava"
-[[ "$(rc_of b lock "$two")" == 0 ]] && pass "trava é por cartão (outro cartão segue livre)" || bad "trava global"
-b unlock "$one"
-[[ "$(rc_of b lock "$one")" == 0 ]] && pass "unlock libera a trava" || bad "unlock não liberou"
-b unlock "$one"
-[[ "$(rc_of b unlock "$one")" == 0 ]] && pass "unlock é idempotente" || bad "unlock sem trava falhou"
-b unlock "$two"
+tok_two="$(b lock "$two")"
+[[ -n "$tok_two" && "$tok_two" != "$tok" ]] && pass "trava é por cartão (outro cartão segue livre)" || bad "trava global"
+b unlock "$one" "token-de-outra-execucao" 2>/dev/null
+[[ "$(rc_of b lock "$one")" == 1 ]] && pass "unlock com token alheio não libera a trava" || bad "unlock liberou trava de outra execução"
+b unlock "$one" "$tok"
+tok="$(b lock "$one")" && pass "unlock com o token certo libera a trava" || bad "unlock não liberou"
+b unlock "$one" "$tok"
+[[ "$(rc_of b unlock "$one" "$tok")" == 0 ]] && pass "unlock é idempotente" || bad "unlock sem trava falhou"
+[[ "$(rc_of b unlock "$one")" == 2 ]] && pass "unlock sem token é erro de uso" || bad "unlock sem token aceito"
+b unlock "$two" "$tok_two"
 
-# abandoned lock (older than max age) is taken over
-b lock "$one"
+# a lock whose owner has not written its timestamp yet is still held
+mkdir "$dir_one/.lock"
+[[ "$(rc_of b lock "$one")" == 1 ]] && pass "trava sem timestamp (recém-criada) é respeitada" || bad "trava sem timestamp foi tomada"
+rm -rf "$dir_one/.lock"
+
+# abandoned lock (older than max age) is taken over, and the old owner cannot release it
+old="$(b lock "$one")"
 echo "$(( $(date +%s) - 4 * 3600 ))" >"$dir_one/.lock/created"
-[[ "$(rc_of b lock "$one")" == 0 ]] && pass "trava abandonada é assumida" || bad "trava antiga não assumida"
+new="$(b lock "$one")" && pass "trava abandonada é assumida" || bad "trava antiga não assumida"
 grep -q 'trava abandonada assumida' "$dir_one/CARTAO.md" && pass "assumir trava vai para o log" || bad "log sem registro da trava assumida"
+b unlock "$one" "$old" 2>/dev/null
+[[ "$(rc_of b lock "$one")" == 1 ]] && pass "dono antigo não derruba a trava de quem assumiu" || bad "dono antigo liberou a trava nova"
 echo "$(( $(date +%s) - 600 ))" >"$dir_one/.lock/created"
-[[ "$(rc_of b lock "$one" 5)" == 0 ]] && pass "max-age em minutos é respeitado" || bad "max-age custom ignorado"
+new="$(b lock "$one" 5)" && pass "max-age em minutos é respeitado" || bad "max-age custom ignorado"
 [[ "$(rc_of b lock "$one" 5)" == 1 ]] && pass "trava recém-assumida volta a recusar" || bad "trava assumida não segura"
-b unlock "$one"
+echo "$(( $(date +%s) - 600 ))" >"$dir_one/.lock/created"
+[[ "$(rc_of b lock "$one" 08)" == 0 ]] && pass "max-age com zero à esquerda é decimal" || bad "max-age 08 quebrou"
+rm -rf "$dir_one/.lock"
+
+# two simultaneous lock attempts: exactly one wins
+( if b lock "$two" >"$TMP/l1" 2>/dev/null; then echo 0; else echo 1; fi >"$TMP/r1" ) &
+( if b lock "$two" >"$TMP/l2" 2>/dev/null; then echo 0; else echo 1; fi >"$TMP/r2" ) &
+wait
+[[ "$(sort "$TMP/r1" "$TMP/r2" | tr -d '\n')" == "01" ]] && pass "duas tentativas simultâneas: só uma leva a trava" || bad "corrida na trava: $(cat "$TMP/r1" "$TMP/r2" | tr '\n' ' ')"
+rm -rf "$dir_two/.lock"
+
+# --- claim: atomic find-or-create by external reference ---
+[[ "$(b claim 345 busca "Buscar tarefa")" == "existing $one" ]] && pass "claim devolve o cartão existente" || bad "claim existing: $(b claim 345 busca x)"
+out="$(b claim 900 nova-tarefa "Tarefa nova")"
+claimed="${out#new }"
+[[ "$out" == new\ * && -f "$A/.agents/quadro/tarefas/$claimed/CARTAO.md" ]] && pass "claim cria o cartão quando não existe" || bad "claim new: $out"
+grep -qx 'Externo: 900' "$A/.agents/quadro/tarefas/$claimed/CARTAO.md" && pass "claim grava a referência externa" || bad "claim sem Externo"
+( b claim 901 paralelo "Paralelo" >"$TMP/c1" ) &
+( b claim 901 paralelo "Paralelo" >"$TMP/c2" ) &
+wait
+[[ "$(cut -d' ' -f2 "$TMP/c1")" == "$(cut -d' ' -f2 "$TMP/c2")" ]] && pass "claims simultâneos da mesma referência chegam ao mesmo cartão" || bad "claim duplicou o cartão: $(cat "$TMP/c1" "$TMP/c2" | tr '\n' ' ')"
+[[ "$(cat "$TMP/c1" "$TMP/c2" | grep -c '^new ')" == 1 ]] && pass "só um dos claims simultâneos cria o cartão" || bad "dois claims criaram cartão"
+[[ ! -e "$A/.agents/quadro/.claim.lock" ]] && pass "claim libera o mutex do quadro" || bad "mutex do claim ficou preso"
+
+# values with backslash survive set + lookup (awk -v would eat the escape)
+b set "$two" Externo 'Proj\task 12'
+[[ "$(b find-external 'Proj\task 12')" == "$two" ]] && pass "referência com barra invertida é reencontrada" || bad "barra invertida corrompida: $(grep '^Externo' "$dir_two/CARTAO.md")"
+b log "$two" 'caminho C:\temp\novo'
+grep -qF 'caminho C:\temp\novo' "$dir_two/CARTAO.md" && pass "log preserva barra invertida" || bad "log corrompeu barra invertida"
+b set "$two" Externo "Pessoal/TaskNexus 3456"
+
+# card saved with CRLF line endings is still found
+sed -e 's/$/\r/' "$A/.agents/quadro/tarefas/$claimed/CARTAO.md" >"$TMP/crlf" && cat "$TMP/crlf" >"$A/.agents/quadro/tarefas/$claimed/CARTAO.md"
+[[ "$(b find-external 900)" == "$claimed" ]] && pass "cartão com CRLF é encontrado pela referência" || bad "CRLF quebrou find-external"
+
+# --- question round counter ---
+b set "$one" Rodada 1
+grep -qx 'Rodada: 1' "$dir_one/CARTAO.md" && pass "set Rodada grava a rodada de perguntas" || bad "campo Rodada ausente"
 
 # --- learning candidates queue (one file per card, no shared file) ---
 [[ "$(b learnings)" == "nenhuma candidata" ]] && pass "learnings vazio" || bad "learnings: $(b learnings)"
@@ -93,7 +142,7 @@ grep -q "^$one " <<<"$out" && grep -q "^$two " <<<"$out" && pass "learnings list
 [[ "$(rc_of b learn "$one" ANTECIPADOR.md)" == 2 ]] && pass "learn sem regra é erro de uso" || bad "learn sem regra aceito"
 
 # --- shared board keeps run state out of git ---
-b lock "$one"
+tok="$(b lock "$one")"
 b share >/dev/null
 shared="$A/.agents-shared"
 [[ -f "$shared/.gitignore" ]] && pass "share cria .gitignore do quadro" || bad ".gitignore do quadro ausente"
@@ -102,7 +151,11 @@ st="$(git -C "$A" status --porcelain --untracked-files=all)"
 grep -q 'CARTAO.md' <<<"$st" && pass "cartões compartilhados ficam visíveis ao git" || bad "cartão invisível: $st"
 if grep -qE '/run/|/\.lock/|aprendizados-candidatos' <<<"$st"; then bad "estado de execução visível ao git: $st"; else pass "run/, .lock/ e candidatas ficam fora do git"; fi
 [[ "$(b find-external 345)" == "$one" ]] && pass "find-external funciona no quadro compartilhado" || bad "find-external no modo shared"
-b unlock "$one"
+b unlock "$one" "$tok"
+# a board shared before this version has no .gitignore: the first autonomous command adds it
+rm -f "$shared/.gitignore"
+b run-dir "$one" >/dev/null
+grep -qxF 'tarefas/*/run/' "$shared/.gitignore" && pass "quadro já compartilhado ganha o .gitignore no primeiro uso" || bad "quadro compartilhado antigo sem .gitignore"
 b unshare >/dev/null
 
 # --- pipeline-status.sh --run-dir ---

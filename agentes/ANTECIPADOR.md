@@ -45,7 +45,8 @@ ou trecho do plano):
 
 ## O que você entrega
 
-Grave a saída integral em `.agents/.pipeline-run/06b-antecipador.md`:
+Grave a saída integral no caminho que o Orquestrador indicar (padrão:
+`.agents/.pipeline-run/06b-antecipador.md`):
 
 ```markdown
 [ANTECIPADOR] Pre-mortem concluído

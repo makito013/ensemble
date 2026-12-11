@@ -149,9 +149,9 @@ refinamento. Onde esta seção contradiz o resto deste documento (gate,
 aprovação final, assistente), vale esta.
 
 1. **Entrada e retomada.** Extraia demanda, cartão, canais e fechamento.
-   `board.sh find-external` decide entre execução nova e retomada. Execução
-   nova: cartão local com `Externo`, `board.sh lock`, pasta `$RUN`, demanda
-   verbatim em `$RUN/00-demanda.md`.
+   `board.sh claim` acha ou cria o cartão local; depois `board.sh lock` e a
+   pasta `$RUN` ("Estado por cartão"). `existing` → tabela de "Retomada".
+   `new` → demanda verbatim em `$RUN/00-demanda.md`.
 2. **Tamanho.** Leitura rasa da demanda e do código. O tamanho define as
    etapas; grave-o com a justificativa em `$RUN/00-sessao.md` e no log do
    cartão. Tier: critério de `.agents/PIPELINE.md`, "Tier da demanda".
@@ -174,18 +174,24 @@ aprovação final, assistente), vale esta.
    `.agents/PLAN-FLOW.md` (um só, sem variações), gravado na pasta do
    cartão. O Time de Design só entra se a instrução pedir.
 5. **Refinador e render.** `refinamento.json` na pasta do cartão e
-   `render-refinement.mjs`, como na "Sequência". Toda decisão provisória
-   entra em `questions[]` como bloqueante sem `answer`, com a recomendação.
+   `render-refinement.mjs`, como na "Sequência". O Refinador recebe também
+   `$RUN/00-provisorias.md`: cada provisória entra em `questions[]` com
+   `blocking: true`, a recomendação e **sem** `answer`. Antes de
+   renderizar, confira no JSON que nenhuma provisória ganhou `answer`; se
+   ganhou, apague o `answer` você mesmo (edição direta, sem subagente).
    - `1` → redispare o Refinador uma vez com os erros; persistindo,
      `STATUS=FALHOU`.
    - `3` → rodada de perguntas (passo 6).
    - `0` → entrega (passo 8).
-6. **Rodada de perguntas.** Registre todas pelo canal, anexe o
-   `refinamento.html` como rascunho (e o protótipo), `board.sh unlock` e
+6. **Rodada de perguntas.** `Rodada` já é 2? Não registre uma terceira:
+   `PRECISA_DE_HUMANO` ("Limites fixos"). Senão, registre todas pelo canal,
+   anexe o `refinamento.html` como rascunho (e o protótipo),
+   `board.sh set <id> Rodada <n>`, atualize a "Próxima ação concreta" de
+   `$RUN/PIPELINE-STATE.md` para "ler as respostas", `board.sh unlock` e
    encerre com `STATUS=AGUARDANDO_RESPOSTA`.
 7. **Retomada com respostas.** Grave cada resposta em `$RUN/00-decisoes.md`
-   e no `refinamento.json` (`answer` + `answeredBy`). Resposta igual à
-   provisória: nada a refazer. Resposta que contraria a provisória:
+   e no `refinamento.json` (`answer` + `answeredBy`) e tire-a de
+   `$RUN/00-provisorias.md`. Resposta igual à provisória: nada a refazer. Resposta que contraria a provisória:
    redispare só a etapa afetada e depois o Refinador. Renderize de novo.
    Cada pergunta que precisou de segunda rodada vira candidata de
    aprendizado para `ANTECIPADOR.md` (`board.sh learn`).
@@ -198,7 +204,10 @@ aprovação final, assistente), vale esta.
 
    No cartão local: `board.sh attach <id> $RUN/0[1-6]*.md`, "Resumo", "Onde"
    e "Critérios de aceitação" preenchidos, `Refinamento refinamento.html`,
-   `Status pronto`. Depois o fechamento da instrução e `STATUS=CONCLUIDO`.
+   `Status pronto`, e a descrição entregue gravada em
+   `<pasta do cartão>/entrega.md`. Depois o fechamento da instrução,
+   `board.sh set <id> Fechamento feito`, `board.sh unlock` e
+   `STATUS=CONCLUIDO`.
 
 Não há aprovação final: o controle do dono é o cartão refinado (as
 contingências estão na descrição, antes de o cartão avançar) e, depois, o

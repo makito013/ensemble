@@ -14,7 +14,7 @@
 #   where                         print "<mode> <dir>" (mode: local|shared)
 #   new <slug> <title...>         create a card (status: refinando), print its id
 #   set <id> <field> <value...>   set a header field (Status, Responsável, Branch, Tier, Perfil, Refinamento,
-#                                 Externo, Fechamento)
+#                                 Externo, Fechamento, Rodada)
 #   log <id> <message...>         append a line to the card's "## Log"
 #   attach <id> <file...>         copy files into the card's planejamento/ folder
 #   show <id>                     print the card
@@ -24,9 +24,11 @@
 #
 # Autonomous (unattended) runs — see .agents/AUTONOMO.md:
 #   find-external <ref...>        print the id of the card whose "Externo" field is exactly <ref>
+#   claim <ref> <slug> <title...> atomic find-or-create by external ref; prints "existing <id>" or "new <id>"
 #   run-dir <id>                  create if needed and print the card's own working folder
-#   lock <id> [max-age-minutes]   take the card's run lock (default max age: 180); exit 1 if held
-#   unlock <id>                   release the card's run lock
+#   lock <id> [max-age-minutes]   take the card's run lock (default max age: 180) and print its
+#                                 token; exit 1 if another run holds it
+#   unlock <id> <token>           release the card's run lock, only if <token> still owns it
 #   learn <id> <PERSONA.md> <rule...>  queue a learning candidate inside the card folder
 #   learnings                     print every queued learning candidate, prefixed by card id
 #
@@ -43,7 +45,7 @@ LOCAL_DIR="$ROOT/.agents/quadro"
 SHARED_DIR="$ROOT/.agents-shared"
 SHARED_REL=".agents-shared"
 STATUSES="refinando pronto em-andamento em-revisao bloqueada concluida cancelada"
-FIELDS="Status Responsável Branch Tier Perfil Refinamento Externo Fechamento"
+FIELDS="Status Responsável Branch Tier Perfil Refinamento Externo Fechamento Rodada"
 LOCK_MAX_AGE_MINUTES=180
 
 usage() { sed -n '2,/^# Exit codes/p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
@@ -95,8 +97,8 @@ rewrite() {
 # Set "Field: value" in the header (before the first "## "); adds it if missing.
 set_field() {
   local file="$1" field="$2" value="$3"
-  rewrite "$file" awk -v f="$field" -v v="$value" '
-    BEGIN { done = 0 }
+  BOARD_VALUE="$value" rewrite "$file" awk -v f="$field" '
+    BEGIN { done = 0; v = ENVIRON["BOARD_VALUE"] }
     !done && /^## / { print f ": " v; done = 1 }
     !done && index($0, f ":") == 1 { print f ": " v; done = 1; next }
     { print }
@@ -106,7 +108,8 @@ set_field() {
 
 append_log() {
   local file="$1" line="$2"
-  rewrite "$file" awk -v l="$line" '
+  BOARD_VALUE="$line" rewrite "$file" awk '
+    BEGIN { l = ENVIRON["BOARD_VALUE"] }
     { lines[NR] = $0 }
     /^## Log[ \t]*$/ { log_at = NR }
     END {
@@ -144,12 +147,14 @@ cmd_new() {
   base="$(date '+%Y%m%d')-$slug"
   id="$base"
   n=2
-  while [[ -e "$(board_dir)/tarefas/$id" ]]; do
+  mkdir -p "$(board_dir)/tarefas"
+  # mkdir without -p reserves the id: two simultaneous `new` never share a folder.
+  until mkdir "$(board_dir)/tarefas/$id" 2>/dev/null; do
+    [[ -e "$(board_dir)/tarefas/$id" ]] || die "não foi possível criar $(board_dir)/tarefas/$id"
     id="$base-$n"
     n=$((n + 1))
   done
   dir="$(board_dir)/tarefas/$id"
-  mkdir -p "$dir"
   cat >"$dir/CARTAO.md" <<EOF
 # $title
 
@@ -372,42 +377,112 @@ cmd_find_external() {
   echo "$best"
 }
 
+# Run state of autonomous executions is per machine: never versioned.
+ensure_run_ignore() {
+  [[ "$(mode)" == shared ]] || return 0
+  [[ -f "$SHARED_DIR/.gitignore" ]] && grep -qxF 'tarefas/*/run/' "$SHARED_DIR/.gitignore" && return 0
+  cat >>"$SHARED_DIR/.gitignore" <<'EOF'
+tarefas/*/run/
+tarefas/*/.lock/
+tarefas/*/aprendizados-candidatos.md
+.claim.lock/
+EOF
+}
+
+# Short board-wide mutex for find-or-create. It only guards a few file
+# operations, so a mutex still held after ~10s belongs to a dead process.
+claim_mutex() {
+  local mutex tries=0
+  mutex="$(board_dir)/.claim.lock"
+  mkdir -p "$(board_dir)"
+  until mkdir "$mutex" 2>/dev/null; do
+    tries=$((tries + 1))
+    if (( tries > 50 )); then
+      rm -rf "$mutex"
+      tries=0
+    fi
+    sleep 0.2
+  done
+}
+
+cmd_claim() {
+  [[ $# -ge 3 ]] || usage
+  local ref="$1" slug="$2" id
+  shift 2
+  [[ -n "$ref" && "$ref" != "-" ]] || die "referência externa inválida" 2
+  ensure_run_ignore
+  claim_mutex
+  if id="$(cmd_find_external "$ref" 2>/dev/null)"; then
+    rm -rf "$(board_dir)/.claim.lock"
+    echo "existing $id"
+    return 0
+  fi
+  if ! id="$(cmd_new "$slug" "$@")"; then
+    rm -rf "$(board_dir)/.claim.lock"
+    die "não foi possível criar o cartão para: $ref"
+  fi
+  set_field "$(board_dir)/tarefas/$id/CARTAO.md" Externo "$ref"
+  rm -rf "$(board_dir)/.claim.lock"
+  echo "new $id"
+}
+
 cmd_run_dir() {
   [[ $# -eq 1 ]] || usage
   local file dir
   file="$(card_path "$1")"
+  ensure_run_ignore
   dir="$(dirname "$file")/run"
   mkdir -p "$dir"
   echo "$dir"
 }
 
+lock_token() { printf '%s-%s-%s' "$$" "$(date +%s)" "$RANDOM"; }
+
 cmd_lock() {
   [[ $# -ge 1 && $# -le 2 ]] || usage
-  local id="$1" max_age="${2:-$LOCK_MAX_AGE_MINUTES}" file lock created age
+  local id="$1" max_age="${2:-$LOCK_MAX_AGE_MINUTES}" file lock created age token stale
   [[ "$max_age" =~ ^[0-9]+$ ]] || die "max-age-minutes inválido: $max_age" 2
+  max_age=$((10#$max_age))
   file="$(card_path "$id")"
+  ensure_run_ignore
   lock="$(dirname "$file")/.lock"
+  token="$(lock_token)"
   # mkdir is atomic: only one of two simultaneous runs gets the lock.
   if mkdir "$lock" 2>/dev/null; then
     date +%s >"$lock/created"
+    printf '%s\n' "$token" >"$lock/token"
+    echo "$token"
     return 0
   fi
-  created="$(cat "$lock/created" 2>/dev/null || echo 0)"
-  [[ "$created" =~ ^[0-9]+$ ]] || created=0
-  age=$(( $(date +%s) - created ))
-  if (( age > max_age * 60 )); then
-    date +%s >"$lock/created"
-    append_log "$file" "- $(now) — $(author) — trava abandonada assumida (idade: $((age / 60)) min)"
-    return 0
-  fi
-  die "cartão em execução: $id (trava de $((age / 60)) min atrás)"
+  created="$(cat "$lock/created" 2>/dev/null || true)"
+  # No timestamp yet = the owner is between mkdir and its first write: held.
+  [[ "$created" =~ ^[0-9]+$ ]] || die "cartão em execução: $id (trava recém-criada)"
+  age=$(( $(date +%s) - 10#$created ))
+  (( age > max_age * 60 )) || die "cartão em execução: $id (trava de $((age / 60)) min atrás)"
+  # Abandoned: move it away atomically (only one taker wins the rename), then
+  # take a fresh lock.
+  stale="$lock.stale.$token"
+  mv "$lock" "$stale" 2>/dev/null || die "cartão em execução: $id (trava assumida por outra execução)"
+  rm -rf "$stale"
+  mkdir "$lock" 2>/dev/null || die "cartão em execução: $id (trava assumida por outra execução)"
+  date +%s >"$lock/created"
+  printf '%s\n' "$token" >"$lock/token"
+  append_log "$file" "- $(now) — $(author) — trava abandonada assumida (idade: $((age / 60)) min)"
+  echo "$token"
 }
 
 cmd_unlock() {
-  [[ $# -eq 1 ]] || usage
-  local file
+  [[ $# -eq 2 ]] || usage
+  local file lock owner
   file="$(card_path "$1")"
-  rm -rf "$(dirname "$file")/.lock"
+  lock="$(dirname "$file")/.lock"
+  [[ -d "$lock" ]] || return 0
+  owner="$(cat "$lock/token" 2>/dev/null || true)"
+  if [[ "$owner" != "$2" ]]; then
+    echo "trava de outra execução — não liberada: $1" >&2
+    return 0
+  fi
+  rm -rf "$lock"
 }
 
 cmd_learn() {
@@ -415,6 +490,7 @@ cmd_learn() {
   local id="$1" persona="$2" file
   shift 2
   file="$(card_path "$id")"
+  ensure_run_ignore
   printf -- '- %s (persona: %s): %s\n' "$(date '+%Y-%m-%d')" "$persona" "$*" \
     >>"$(dirname "$file")/aprendizados-candidatos.md"
 }
@@ -432,6 +508,7 @@ cmd_learnings() {
 
 cmd_share() {
   if [[ "$(mode)" == shared ]]; then
+    ensure_run_ignore
     echo "o quadro já está compartilhado em $SHARED_DIR"
     return 0
   fi
@@ -454,12 +531,7 @@ ainda não mergeadas: `bash .agents/scripts/board.sh list --remote`.
 Nada aqui pode conter segredo, token, dado pessoal ou URL interna sensível:
 esta pasta vai para o repositório.
 EOF
-  # Run state of autonomous executions is per machine: never versioned.
-  cat >"$SHARED_DIR/.gitignore" <<'EOF'
-tarefas/*/run/
-tarefas/*/.lock/
-tarefas/*/aprendizados-candidatos.md
-EOF
+  ensure_run_ignore
   echo "quadro compartilhado em $SHARED_DIR — revise o conteúdo e commite quando quiser"
   echo "AVISO: tudo em $SHARED_REL/ passa a ser versionável; não grave segredos nos cartões"
 }
@@ -492,6 +564,7 @@ case "$cmd" in
   list) cmd_list "$@" ;;
   related) cmd_related "$@" ;;
   find-external) cmd_find_external "$@" ;;
+  claim) cmd_claim "$@" ;;
   run-dir) cmd_run_dir "$@" ;;
   lock) cmd_lock "$@" ;;
   unlock) cmd_unlock "$@" ;;
