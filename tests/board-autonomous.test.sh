@@ -78,30 +78,48 @@ b unlock "$one" "$tok"
 b unlock "$two" "$tok_two"
 
 # a lock whose owner has not written its timestamp yet is still held
-mkdir "$dir_one/.lock"
+: >"$dir_one/.lock"
 [[ "$(rc_of b lock "$one")" == 1 ]] && pass "trava sem timestamp (recém-criada) é respeitada" || bad "trava sem timestamp foi tomada"
-rm -rf "$dir_one/.lock"
+rm -f "$dir_one/.lock"
 
 # abandoned lock (older than max age) is taken over, and the old owner cannot release it
 old="$(b lock "$one")"
-echo "$(( $(date +%s) - 4 * 3600 ))" >"$dir_one/.lock/created"
+age_lock() { echo "$(cut -d' ' -f1 "$dir_one/.lock") $(( $(date +%s) - $1 ))" >"$TMP/lk" && cat "$TMP/lk" >"$dir_one/.lock"; }
+age_lock $((4 * 3600))
 new="$(b lock "$one")" && pass "trava abandonada é assumida" || bad "trava antiga não assumida"
 grep -q 'trava abandonada assumida' "$dir_one/CARTAO.md" && pass "assumir trava vai para o log" || bad "log sem registro da trava assumida"
 b unlock "$one" "$old" 2>/dev/null
 [[ "$(rc_of b lock "$one")" == 1 ]] && pass "dono antigo não derruba a trava de quem assumiu" || bad "dono antigo liberou a trava nova"
-echo "$(( $(date +%s) - 600 ))" >"$dir_one/.lock/created"
+age_lock 600
 new="$(b lock "$one" 5)" && pass "max-age em minutos é respeitado" || bad "max-age custom ignorado"
 [[ "$(rc_of b lock "$one" 5)" == 1 ]] && pass "trava recém-assumida volta a recusar" || bad "trava assumida não segura"
-echo "$(( $(date +%s) - 600 ))" >"$dir_one/.lock/created"
+age_lock 600
 [[ "$(rc_of b lock "$one" 08)" == 0 ]] && pass "max-age com zero à esquerda é decimal" || bad "max-age 08 quebrou"
-rm -rf "$dir_one/.lock"
+[[ ! -e "$dir_one/.lock.takeover" ]] && pass "assumir a trava não deixa marcador para trás" || bad "marcador de takeover ficou"
+rm -f "$dir_one/.lock"
 
-# two simultaneous lock attempts: exactly one wins
-( if b lock "$two" >"$TMP/l1" 2>/dev/null; then echo 0; else echo 1; fi >"$TMP/r1" ) &
-( if b lock "$two" >"$TMP/l2" 2>/dev/null; then echo 0; else echo 1; fi >"$TMP/r2" ) &
+# several takers of the same abandoned lock: exactly one wins
+tok="$(b lock "$one")"
+age_lock $((4 * 3600))
+for k in 1 2 3 4; do
+  ( if b lock "$one" >/dev/null 2>&1; then echo 0; else echo 1; fi >"$TMP/t$k" ) &
+done
 wait
-[[ "$(sort "$TMP/r1" "$TMP/r2" | tr -d '\n')" == "01" ]] && pass "duas tentativas simultâneas: só uma leva a trava" || bad "corrida na trava: $(cat "$TMP/r1" "$TMP/r2" | tr '\n' ' ')"
-rm -rf "$dir_two/.lock"
+[[ "$(cat "$TMP"/t[1-4] | grep -c '^0$')" == 1 ]] && pass "trava abandonada disputada: só uma execução assume" || bad "takeover disputado: $(cat "$TMP"/t[1-4] | tr '\n' ' ')"
+rm -f "$dir_one/.lock" "$dir_one/.lock.takeover"
+
+# simultaneous lock attempts: exactly one wins
+for k in 1 2 3 4 5 6; do
+  ( if b lock "$two" >/dev/null 2>&1; then echo 0; else echo 1; fi >"$TMP/r$k" ) &
+done
+wait
+[[ "$(cat "$TMP"/r[1-6] | grep -c '^0$')" == 1 ]] && pass "tentativas simultâneas: só uma leva a trava" || bad "corrida na trava: $(cat "$TMP"/r[1-6] | tr '\n' ' ')"
+rm -f "$dir_two/.lock"
+
+# simultaneous `new` with the same slug never share a card
+for k in 1 2 3 4; do ( b new corrida "Corrida $k" >"$TMP/n$k" ) & done
+wait
+[[ "$(cat "$TMP"/n[1-4] | sort -u | grep -c .)" == 4 ]] && pass "new simultâneo com o mesmo slug gera ids distintos" || bad "new simultâneo colidiu: $(cat "$TMP"/n[1-4] | tr '\n' ' ')"
 
 # --- claim: atomic find-or-create by external reference ---
 [[ "$(b claim 345 busca "Buscar tarefa")" == "existing $one" ]] && pass "claim devolve o cartão existente" || bad "claim existing: $(b claim 345 busca x)"
@@ -109,11 +127,10 @@ out="$(b claim 900 nova-tarefa "Tarefa nova")"
 claimed="${out#new }"
 [[ "$out" == new\ * && -f "$A/.agents/quadro/tarefas/$claimed/CARTAO.md" ]] && pass "claim cria o cartão quando não existe" || bad "claim new: $out"
 grep -qx 'Externo: 900' "$A/.agents/quadro/tarefas/$claimed/CARTAO.md" && pass "claim grava a referência externa" || bad "claim sem Externo"
-( b claim 901 paralelo "Paralelo" >"$TMP/c1" ) &
-( b claim 901 paralelo "Paralelo" >"$TMP/c2" ) &
+for k in 1 2 3 4; do ( b claim 901 paralelo "Paralelo" >"$TMP/c$k" ) & done
 wait
-[[ "$(cut -d' ' -f2 "$TMP/c1")" == "$(cut -d' ' -f2 "$TMP/c2")" ]] && pass "claims simultâneos da mesma referência chegam ao mesmo cartão" || bad "claim duplicou o cartão: $(cat "$TMP/c1" "$TMP/c2" | tr '\n' ' ')"
-[[ "$(cat "$TMP/c1" "$TMP/c2" | grep -c '^new ')" == 1 ]] && pass "só um dos claims simultâneos cria o cartão" || bad "dois claims criaram cartão"
+[[ "$(cut -d' ' -f2 "$TMP"/c[1-4] | sort -u | grep -c .)" == 1 ]] && pass "claims simultâneos da mesma referência chegam ao mesmo cartão" || bad "claim duplicou o cartão: $(cat "$TMP"/c[1-4] | tr '\n' ' ')"
+[[ "$(cat "$TMP"/c[1-4] | grep -c '^new ')" == 1 ]] && pass "só um dos claims simultâneos cria o cartão" || bad "mais de um claim criou cartão"
 [[ ! -e "$A/.agents/quadro/.claim.lock" ]] && pass "claim libera o mutex do quadro" || bad "mutex do claim ficou preso"
 
 # values with backslash survive set + lookup (awk -v would eat the escape)
@@ -149,7 +166,7 @@ shared="$A/.agents-shared"
 echo "state" >"$shared/tarefas/$one/run/PIPELINE-STATE.md"
 st="$(git -C "$A" status --porcelain --untracked-files=all)"
 grep -q 'CARTAO.md' <<<"$st" && pass "cartões compartilhados ficam visíveis ao git" || bad "cartão invisível: $st"
-if grep -qE '/run/|/\.lock/|aprendizados-candidatos' <<<"$st"; then bad "estado de execução visível ao git: $st"; else pass "run/, .lock/ e candidatas ficam fora do git"; fi
+if grep -qE '/run/|/\.lock|aprendizados-candidatos' <<<"$st"; then bad "estado de execução visível ao git: $st"; else pass "run/, .lock/ e candidatas ficam fora do git"; fi
 [[ "$(b find-external 345)" == "$one" ]] && pass "find-external funciona no quadro compartilhado" || bad "find-external no modo shared"
 b unlock "$one" "$tok"
 # a board shared before this version has no .gitignore: the first autonomous command adds it

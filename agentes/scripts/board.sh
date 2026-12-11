@@ -84,6 +84,14 @@ valid_field() {
   return 1
 }
 
+# Create a file only if it does not exist, with one line of content. Returns 1
+# if it already exists. Uses the shell's own noclobber (open with O_EXCL), so
+# exclusivity does not depend on the system's mkdir/ln: some coreutils
+# implementations report success when two processes race on the same mkdir.
+create_exclusive() {
+  ( set -o noclobber; printf '%s\n' "$2" >"$1" ) 2>/dev/null
+}
+
 # Rewrite a file in place through a temp file (portable: no `sed -i`).
 rewrite() {
   local file="$1" tmp
@@ -147,14 +155,16 @@ cmd_new() {
   base="$(date '+%Y%m%d')-$slug"
   id="$base"
   n=2
-  mkdir -p "$(board_dir)/tarefas"
-  # mkdir without -p reserves the id: two simultaneous `new` never share a folder.
-  until mkdir "$(board_dir)/tarefas/$id" 2>/dev/null; do
-    [[ -e "$(board_dir)/tarefas/$id" ]] || die "não foi possível criar $(board_dir)/tarefas/$id"
+  # Creating CARTAO.md exclusively reserves the id: two simultaneous `new`
+  # never share a folder.
+  while :; do
+    dir="$(board_dir)/tarefas/$id"
+    mkdir -p "$dir"
+    create_exclusive "$dir/CARTAO.md" "# $title" && break
+    [[ -e "$dir/CARTAO.md" ]] || die "não foi possível criar $dir/CARTAO.md"
     id="$base-$n"
     n=$((n + 1))
   done
-  dir="$(board_dir)/tarefas/$id"
   cat >"$dir/CARTAO.md" <<EOF
 # $title
 
@@ -383,9 +393,9 @@ ensure_run_ignore() {
   [[ -f "$SHARED_DIR/.gitignore" ]] && grep -qxF 'tarefas/*/run/' "$SHARED_DIR/.gitignore" && return 0
   cat >>"$SHARED_DIR/.gitignore" <<'EOF'
 tarefas/*/run/
-tarefas/*/.lock/
+tarefas/*/.lock*
 tarefas/*/aprendizados-candidatos.md
-.claim.lock/
+.claim.lock
 EOF
 }
 
@@ -395,10 +405,10 @@ claim_mutex() {
   local mutex tries=0
   mutex="$(board_dir)/.claim.lock"
   mkdir -p "$(board_dir)"
-  until mkdir "$mutex" 2>/dev/null; do
+  until create_exclusive "$mutex" "$$"; do
     tries=$((tries + 1))
     if (( tries > 50 )); then
-      rm -rf "$mutex"
+      rm -f "$mutex"
       tries=0
     fi
     sleep 0.2
@@ -413,16 +423,16 @@ cmd_claim() {
   ensure_run_ignore
   claim_mutex
   if id="$(cmd_find_external "$ref" 2>/dev/null)"; then
-    rm -rf "$(board_dir)/.claim.lock"
+    rm -f "$(board_dir)/.claim.lock"
     echo "existing $id"
     return 0
   fi
   if ! id="$(cmd_new "$slug" "$@")"; then
-    rm -rf "$(board_dir)/.claim.lock"
+    rm -f "$(board_dir)/.claim.lock"
     die "não foi possível criar o cartão para: $ref"
   fi
   set_field "$(board_dir)/tarefas/$id/CARTAO.md" Externo "$ref"
-  rm -rf "$(board_dir)/.claim.lock"
+  rm -f "$(board_dir)/.claim.lock"
   echo "new $id"
 }
 
@@ -438,51 +448,66 @@ cmd_run_dir() {
 
 lock_token() { printf '%s-%s-%s' "$$" "$(date +%s)" "$RANDOM"; }
 
+# The lock is one file, "<token> <epoch>", created exclusively.
 cmd_lock() {
   [[ $# -ge 1 && $# -le 2 ]] || usage
-  local id="$1" max_age="${2:-$LOCK_MAX_AGE_MINUTES}" file lock created age token stale
+  local id="$1" max_age="${2:-$LOCK_MAX_AGE_MINUTES}" file lock owner created age token
   [[ "$max_age" =~ ^[0-9]+$ ]] || die "max-age-minutes inválido: $max_age" 2
   max_age=$((10#$max_age))
   file="$(card_path "$id")"
   ensure_run_ignore
   lock="$(dirname "$file")/.lock"
   token="$(lock_token)"
-  # mkdir is atomic: only one of two simultaneous runs gets the lock.
-  if mkdir "$lock" 2>/dev/null; then
-    date +%s >"$lock/created"
-    printf '%s\n' "$token" >"$lock/token"
+  if create_exclusive "$lock" "$token $(date +%s)"; then
     echo "$token"
     return 0
   fi
-  created="$(cat "$lock/created" 2>/dev/null || true)"
-  # No timestamp yet = the owner is between mkdir and its first write: held.
+  owner="" created=""
+  read -r owner created <"$lock" 2>/dev/null || true
+  # Empty = the owner is between creating the file and writing to it: held.
   [[ "$created" =~ ^[0-9]+$ ]] || die "cartão em execução: $id (trava recém-criada)"
   age=$(( $(date +%s) - 10#$created ))
   (( age > max_age * 60 )) || die "cartão em execução: $id (trava de $((age / 60)) min atrás)"
-  # Abandoned: move it away atomically (only one taker wins the rename), then
-  # take a fresh lock.
-  stale="$lock.stale.$token"
-  mv "$lock" "$stale" 2>/dev/null || die "cartão em execução: $id (trava assumida por outra execução)"
-  rm -rf "$stale"
-  mkdir "$lock" 2>/dev/null || die "cartão em execução: $id (trava assumida por outra execução)"
-  date +%s >"$lock/created"
-  printf '%s\n' "$token" >"$lock/token"
+  # Abandoned. Only one taker may replace it: the takeover itself is guarded
+  # by an exclusive marker (a marker left by a dead taker expires in 60s).
+  if ! create_exclusive "$lock.takeover" "$(date +%s)"; then
+    created=""
+    read -r created <"$lock.takeover" 2>/dev/null || true
+    if [[ "$created" =~ ^[0-9]+$ ]] && (( $(date +%s) - 10#$created > 60 )); then
+      rm -f "$lock.takeover"
+    fi
+    die "cartão em execução: $id (trava sendo assumida por outra execução)"
+  fi
+  # Re-check under the marker: another taker may have replaced the lock
+  # between our read and our marker.
+  local owner_now="" created_now=""
+  read -r owner_now created_now <"$lock" 2>/dev/null || true
+  if [[ "$owner_now" != "$owner" || "$created_now" != "$created" ]]; then
+    rm -f "$lock.takeover"
+    die "cartão em execução: $id (trava assumida por outra execução)"
+  fi
+  rm -f "$lock"
+  if ! create_exclusive "$lock" "$token $(date +%s)"; then
+    rm -f "$lock.takeover"
+    die "cartão em execução: $id (trava assumida por outra execução)"
+  fi
+  rm -f "$lock.takeover"
   append_log "$file" "- $(now) — $(author) — trava abandonada assumida (idade: $((age / 60)) min)"
   echo "$token"
 }
 
 cmd_unlock() {
   [[ $# -eq 2 ]] || usage
-  local file lock owner
+  local file lock owner=""
   file="$(card_path "$1")"
   lock="$(dirname "$file")/.lock"
-  [[ -d "$lock" ]] || return 0
-  owner="$(cat "$lock/token" 2>/dev/null || true)"
+  [[ -e "$lock" ]] || return 0
+  read -r owner _ <"$lock" 2>/dev/null || true
   if [[ "$owner" != "$2" ]]; then
     echo "trava de outra execução — não liberada: $1" >&2
     return 0
   fi
-  rm -rf "$lock"
+  rm -f "$lock"
 }
 
 cmd_learn() {
