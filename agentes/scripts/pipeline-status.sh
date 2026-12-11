@@ -1,13 +1,23 @@
 #!/usr/bin/env bash
 # pipeline-status.sh — resumo determinístico (só leitura) de .agents/PIPELINE-STATE.md.
 # Uso: pipeline-status.sh [raiz-do-projeto]   (default: diretório atual)
+#      pipeline-status.sh --run-dir <pasta>   (execução autônoma: estado e saídas
+#                                              na pasta do cartão, ver AUTONOMO.md)
 # Saída 0: resumo impresso, ou "nenhum pipeline em aberto" se não houver estado.
 # Saída 2: PIPELINE-STATE.md malformado (sem cabeçalho ou sem "Próxima ação concreta").
 set -euo pipefail
 
-ROOT="${1:-.}"
-STATE="$ROOT/.agents/PIPELINE-STATE.md"
-RUN_DIR="$ROOT/.agents/.pipeline-run"
+if [[ "${1:-}" == "--run-dir" ]]; then
+  [[ -n "${2:-}" ]] || { echo "uso: pipeline-status.sh --run-dir <pasta>" >&2; exit 2; }
+  RUN_DIR="${2%/}"
+  STATE="$RUN_DIR/PIPELINE-STATE.md"
+  RUN_LABEL="$RUN_DIR"
+else
+  ROOT="${1:-.}"
+  STATE="$ROOT/.agents/PIPELINE-STATE.md"
+  RUN_DIR="$ROOT/.agents/.pipeline-run"
+  RUN_LABEL=".agents/.pipeline-run"
+fi
 
 if [[ ! -f "$STATE" ]]; then
   echo "nenhum pipeline em aberto"
@@ -63,9 +73,15 @@ echo
 echo "Próxima ação concreta: ${proxima:-?}"
 
 echo
-echo "Saídas em .agents/.pipeline-run/:"
-if [[ -d "$RUN_DIR" ]] && [[ -n "$(ls -A "$RUN_DIR" 2>/dev/null)" ]]; then
-  (cd "$RUN_DIR" && find . -mindepth 1 -maxdepth 2 | sed -E 's#^\./##' | LC_ALL=C sort | sed -E 's#^#  - .agents/.pipeline-run/#')
+echo "Saídas em $RUN_LABEL/:"
+outputs=""
+if [[ -d "$RUN_DIR" ]]; then
+  outputs="$(cd "$RUN_DIR" && find . -mindepth 1 -maxdepth 2 | sed -E 's#^\./##' | { grep -vx 'PIPELINE-STATE.md' || true; } | LC_ALL=C sort)"
+fi
+if [[ -n "$outputs" ]]; then
+  while IFS= read -r entry; do
+    echo "  - $RUN_LABEL/$entry"
+  done <<<"$outputs"
 else
   echo "  (nenhuma)"
 fi
