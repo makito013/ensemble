@@ -13,13 +13,22 @@
 # Usage: board.sh [--root DIR] <command> [args]
 #   where                         print "<mode> <dir>" (mode: local|shared)
 #   new <slug> <title...>         create a card (status: refinando), print its id
-#   set <id> <field> <value...>   set a header field (Status, Responsável, Branch, Tier, Perfil, Refinamento)
+#   set <id> <field> <value...>   set a header field (Status, Responsável, Branch, Tier, Perfil, Refinamento,
+#                                 Externo, Fechamento)
 #   log <id> <message...>         append a line to the card's "## Log"
 #   attach <id> <file...>         copy files into the card's planejamento/ folder
 #   show <id>                     print the card
 #   list [--remote]               board grouped by status; --remote also reads remote branches
 #   related [--except <id>] <path...>  cards whose "## Onde" mentions one of the paths
 #   share | unshare               move the board to .agents-shared/ or back to .agents/quadro/
+#
+# Autonomous (unattended) runs — see .agents/AUTONOMO.md:
+#   find-external <ref...>        print the id of the card whose "Externo" field is exactly <ref>
+#   run-dir <id>                  create if needed and print the card's own working folder
+#   lock <id> [max-age-minutes]   take the card's run lock (default max age: 180); exit 1 if held
+#   unlock <id>                   release the card's run lock
+#   learn <id> <PERSONA.md> <rule...>  queue a learning candidate inside the card folder
+#   learnings                     print every queued learning candidate, prefixed by card id
 #
 # Exit codes: 0 ok · 1 not found / refused · 2 usage error
 set -euo pipefail
@@ -34,9 +43,10 @@ LOCAL_DIR="$ROOT/.agents/quadro"
 SHARED_DIR="$ROOT/.agents-shared"
 SHARED_REL=".agents-shared"
 STATUSES="refinando pronto em-andamento em-revisao bloqueada concluida cancelada"
-FIELDS="Status Responsável Branch Tier Perfil Refinamento"
+FIELDS="Status Responsável Branch Tier Perfil Refinamento Externo Fechamento"
+LOCK_MAX_AGE_MINUTES=180
 
-usage() { sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+usage() { sed -n '2,/^# Exit codes/p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 die() { echo "$1" >&2; exit "${2:-1}"; }
 
 now() { date '+%Y-%m-%d %H:%M'; }
@@ -332,6 +342,94 @@ cmd_related() {
   [[ "$found" == 1 ]] || echo "nenhuma tarefa relacionada"
 }
 
+# Value of an ASCII-named header field (before the first "## "), trimmed.
+header_field() {
+  awk -v f="$2" '
+    /^## / { exit }
+    index($0, f ":") == 1 {
+      v = substr($0, length(f) + 2)
+      gsub(/^[ \t]+|[ \t\r]+$/, "", v)
+      print v
+      exit
+    }
+  ' "$1"
+}
+
+cmd_find_external() {
+  [[ $# -ge 1 ]] || usage
+  local ref="$*" f value updated best="" best_updated=""
+  for f in "$(board_dir)"/tarefas/*/CARTAO.md; do
+    [[ -f "$f" ]] || continue
+    value="$(header_field "$f" Externo)"
+    [[ "$value" == "$ref" ]] || continue
+    updated="$(header_field "$f" Atualizado)"
+    if [[ -z "$best" || "$updated" > "$best_updated" ]]; then
+      best="$(basename "$(dirname "$f")")"
+      best_updated="$updated"
+    fi
+  done
+  [[ -n "$best" ]] || die "nenhum cartão com Externo: $ref"
+  echo "$best"
+}
+
+cmd_run_dir() {
+  [[ $# -eq 1 ]] || usage
+  local file dir
+  file="$(card_path "$1")"
+  dir="$(dirname "$file")/run"
+  mkdir -p "$dir"
+  echo "$dir"
+}
+
+cmd_lock() {
+  [[ $# -ge 1 && $# -le 2 ]] || usage
+  local id="$1" max_age="${2:-$LOCK_MAX_AGE_MINUTES}" file lock created age
+  [[ "$max_age" =~ ^[0-9]+$ ]] || die "max-age-minutes inválido: $max_age" 2
+  file="$(card_path "$id")"
+  lock="$(dirname "$file")/.lock"
+  # mkdir is atomic: only one of two simultaneous runs gets the lock.
+  if mkdir "$lock" 2>/dev/null; then
+    date +%s >"$lock/created"
+    return 0
+  fi
+  created="$(cat "$lock/created" 2>/dev/null || echo 0)"
+  [[ "$created" =~ ^[0-9]+$ ]] || created=0
+  age=$(( $(date +%s) - created ))
+  if (( age > max_age * 60 )); then
+    date +%s >"$lock/created"
+    append_log "$file" "- $(now) — $(author) — trava abandonada assumida (idade: $((age / 60)) min)"
+    return 0
+  fi
+  die "cartão em execução: $id (trava de $((age / 60)) min atrás)"
+}
+
+cmd_unlock() {
+  [[ $# -eq 1 ]] || usage
+  local file
+  file="$(card_path "$1")"
+  rm -rf "$(dirname "$file")/.lock"
+}
+
+cmd_learn() {
+  [[ $# -ge 3 ]] || usage
+  local id="$1" persona="$2" file
+  shift 2
+  file="$(card_path "$id")"
+  printf -- '- %s (persona: %s): %s\n' "$(date '+%Y-%m-%d')" "$persona" "$*" \
+    >>"$(dirname "$file")/aprendizados-candidatos.md"
+}
+
+cmd_learnings() {
+  local f id found=0
+  for f in "$(board_dir)"/tarefas/*/aprendizados-candidatos.md; do
+    [[ -s "$f" ]] || continue
+    found=1
+    id="$(basename "$(dirname "$f")")"
+    awk -v id="$id" '{ print id " " $0 }' "$f"
+  done
+  [[ "$found" == 1 ]] || echo "nenhuma candidata"
+}
+
 cmd_share() {
   if [[ "$(mode)" == shared ]]; then
     echo "o quadro já está compartilhado em $SHARED_DIR"
@@ -356,6 +454,12 @@ ainda não mergeadas: `bash .agents/scripts/board.sh list --remote`.
 Nada aqui pode conter segredo, token, dado pessoal ou URL interna sensível:
 esta pasta vai para o repositório.
 EOF
+  # Run state of autonomous executions is per machine: never versioned.
+  cat >"$SHARED_DIR/.gitignore" <<'EOF'
+tarefas/*/run/
+tarefas/*/.lock/
+tarefas/*/aprendizados-candidatos.md
+EOF
   echo "quadro compartilhado em $SHARED_DIR — revise o conteúdo e commite quando quiser"
   echo "AVISO: tudo em $SHARED_REL/ passa a ser versionável; não grave segredos nos cartões"
 }
@@ -368,7 +472,7 @@ cmd_unshare() {
   [[ -e "$LOCAL_DIR" ]] && die "já existe $LOCAL_DIR — mova-o antes de descompartilhar"
   mkdir -p "$ROOT/.agents"
   mv "$SHARED_DIR" "$LOCAL_DIR"
-  rm -f "$LOCAL_DIR/README.md"
+  rm -f "$LOCAL_DIR/README.md" "$LOCAL_DIR/.gitignore"
   echo "quadro movido para $LOCAL_DIR (local)"
   if git -C "$ROOT" ls-files --error-unmatch "$SHARED_REL" >/dev/null 2>&1; then
     echo "AVISO: $SHARED_REL/ já estava commitado; remova-o do histórico com 'git rm -r --cached $SHARED_REL' se for o caso"
@@ -387,6 +491,12 @@ case "$cmd" in
   show) cmd_show "$@" ;;
   list) cmd_list "$@" ;;
   related) cmd_related "$@" ;;
+  find-external) cmd_find_external "$@" ;;
+  run-dir) cmd_run_dir "$@" ;;
+  lock) cmd_lock "$@" ;;
+  unlock) cmd_unlock "$@" ;;
+  learn) cmd_learn "$@" ;;
+  learnings) cmd_learnings ;;
   share) cmd_share ;;
   unshare) cmd_unshare ;;
   -h|--help|help) usage ;;
