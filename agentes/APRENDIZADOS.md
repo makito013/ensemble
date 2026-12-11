@@ -5,6 +5,27 @@ uma sessão em que registrou pelo menos uma regra candidata (detecção em
 `ORQUESTRADOR.md`, "Aprendizado por feedback"), ou quando
 `/aprendizados-sync` roda no repo-fonte.
 
+## Fila de candidatas (gravada na hora)
+
+Uma candidata é gravada em arquivo no momento em que é detectada — nunca
+fica só na memória da conversa, que some com `/clear` ou compactação. A
+fila é rascunho: nada entra numa persona sem a decisão abaixo.
+
+- **Fluxo interativo:** `.agents/.aprendizados-candidatos.md` (dado de
+  projeto, nunca tocado pelo instalador), um bullet por candidata:
+  `- <data> (persona: <PERSONA.md>): <regra em forma imperativa> — gatilho: <o que a motivou>`.
+  No resumo final, leia a fila, decida regra a regra como abaixo e remova
+  da fila o que foi decidido (gravado ou ignorado).
+- **Comando autônomo** (`.agents/AUTONOMO.md`): `bash
+  .agents/scripts/board.sh learn <id> <PERSONA.md> <regra>` grava na pasta
+  do cartão — execuções paralelas não dividem arquivo. Nunca vira pergunta
+  no canal. `board.sh learnings` lista todas; na próxima sessão interativa
+  em que houver decisão de aprendizado, inclua essas candidatas na lista.
+- Fontes além da fala do usuário: escalada por anti-oscilação; dúvida que
+  chegou ao usuário durante o desenvolvimento de tarefa refinada e pergunta
+  que precisou de segunda rodada no refinamento autônomo (ambas para
+  `ANTECIPADOR.md`).
+
 ## Decisão (no resumo final)
 
 Se houver pelo menos uma regra candidata, liste todas juntas antes de

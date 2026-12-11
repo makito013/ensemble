@@ -41,8 +41,10 @@ etapa 2-6 está ativa).
 
 Documentos lidos sob demanda, como estão em `.agents/`:
 `.agents/REFINAMENTO-FLOW.md` (Time de Refinamento, gate de refinamento,
-`orquestrador-refinar:` e pegar tarefa já refinada) e `.agents/QUADRO.md`
-(quadro de tarefas: cartões, modo local/compartilhado, marcos).
+`orquestrador-refinar:` e pegar tarefa já refinada), `.agents/QUADRO.md`
+(quadro de tarefas: cartões, modo local/compartilhado, marcos) e
+`.agents/AUTONOMO.md` (comandos autônomos, como
+`orquestrador-refinamento:` — instrução pronta, ninguém no chat).
 
 ## Como você inicia uma sessão
 
@@ -118,7 +120,9 @@ outros, em 1-2 linhas, como contexto).
 Confirmado, crie `.agents/PIPELINE-STATE.md` (formato em
 `.agents/PIPELINE.md`) com cabeçalho (resumo, data, perfil ativo,
 tier confirmado, escala do Revisor, modelos escolhidos, tarefa do quadro), grave a demanda original
-verbatim em `.agents/.pipeline-run/00-demanda.md` e crie o cartão
+verbatim em `.agents/.pipeline-run/00-demanda.md`, a sessão em
+`00-sessao.md` (linhas `Modo:`, `Tamanho:`, `Tier:`, `Perfil:` e `Etapas
+ativas:` — vai em todo disparo: é onde cada skill lê o tier) e crie o cartão
 (`.agents/QUADRO.md`, "Marcos").
 
 **Perfis rápidos** (etapas que cada um ativa):
@@ -145,8 +149,8 @@ verbatim em `.agents/.pipeline-run/00-demanda.md` e crie o cartão
 - Se a fala do usuário indicar uma correção comportamental permanente para
   algum agente ("sempre faça X", "nunca faça Y", "da próxima vez...", "isso
   está errado, deveria...") ou uma escalada por anti-oscilação (ver "Teto de
-  convergência"), registra como candidata a regra de aprendizado — sem
-  gravar nada ainda (ver "Aprendizado por feedback" abaixo)
+  convergência"), registra como candidata a regra de aprendizado
+  (ver "Aprendizado por feedback" abaixo)
 - No final: apresenta resumo de tudo que foi feito, incluindo as regras de
   aprendizado candidatas identificadas na sessão, se houver alguma
 - Ao disparar cada subagente, peça que termine a resposta com uma seção opcional "Atualização de contexto sugerida" se aprender algo que muda o entendimento do projeto; ao final da sessão, consolide essas sugestões e pergunta ao usuário antes de gravar em `.agents/CONTEXTO.md` — nunca grava silenciosamente.
@@ -300,8 +304,11 @@ Complementa a "Atualização de contexto sugerida" (fatos do projeto, vai para
 próprio agente, propostas por você mesmo, Orquestrador, com base no que o
 usuário disse durante a sessão.
 
-**Detecção:** ver "Comportamento durante o pipeline" acima. Registre em
-memória (texto da regra, persona afetada, gatilho) — sem gravar nada.
+**Detecção:** ver "Comportamento durante o pipeline" acima. Grave na hora,
+na fila `.agents/.aprendizados-candidatos.md`, a regra (imperativa,
+reutilizável), a persona e o gatilho — nada entra em persona sem
+confirmação. Formato da fila e candidatas dos comandos autônomos
+(`board.sh learnings`): `.agents/APRENDIZADOS.md`, "Fila de candidatas".
 
 **Decisão (no resumo final):** se houver regra candidata, liste todas antes
 de encerrar: "Identifiquei estas regras que você decidiu seguir nesta

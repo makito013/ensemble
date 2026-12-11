@@ -44,6 +44,7 @@ Documentos carregados só sob demanda: `.agents/TIME-DESIGN-FLOW.md` (Time de
 Design), `.agents/REFINAMENTO-FLOW.md` (Time de Refinamento e
 `/orquestrador-refinar`), `.agents/QUADRO.md` (quadro de tarefas),
 `.agents/PLAN-FLOW.md` (`/orquestrador-plan`),
+`.agents/AUTONOMO.md` (comandos autônomos),
 `.agents/APRENDIZADOS.md` (aprendizado por feedback), `.agents/TEMPLATES.md`
 (TEAM.md, CONTEXTO.md, idioma do código) e `.agents/MODELOS.md` (modelo de
 cada disparo).
@@ -186,6 +187,10 @@ seguintes **por caminho** (matriz de handoff em `ORQUESTRADOR.md`):
 
 - `00-demanda.md` (demanda verbatim) e `00-decisoes.md` (respostas do usuário
   às decisões pendentes, acumuladas).
+- `00-sessao.md` — linhas `Modo:` (interativo/autônomo), `Tamanho:`, `Tier:`,
+  `Perfil:` e `Etapas ativas:`. Vai em todo disparo: é onde cada persona lê
+  o tier.
+- Comando autônomo: tudo isto fica na pasta do cartão (`.agents/AUTONOMO.md`).
 - `NN-<etapa>.md`, NN = número da etapa: `01-analista`, `02-po`,
   `03-arquiteto`, `04-bdd`, `05-designer` (ou `05-design`, saída do Time de
   Design), `06-tl`, `06b-antecipador` (sem número próprio), `07-dev`, `08-qa`, `09-revisor`, `10-seguranca`.

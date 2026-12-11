@@ -349,13 +349,13 @@ subcomandos do script, que aplicam essa definição.
 O que este skill instala se divide em duas camadas.
 
 **Núcleo invariante (sempre, para qualquer `AI_TARGETS`).** O conjunto fixo
-completo de 29 arquivos em `.agents/` (21 personas + `PIPELINE.md` + os 7
+completo de 30 arquivos em `.agents/` (21 personas + `PIPELINE.md` + os 8
 documentos sob demanda `MODELOS.md`, `TIME-DESIGN-FLOW.md`, `PLAN-FLOW.md`,
-`REFINAMENTO-FLOW.md`, `QUADRO.md`, `APRENDIZADOS.md`, `TEMPLATES.md`) e os
+`REFINAMENTO-FLOW.md`, `QUADRO.md`, `AUTONOMO.md`, `APRENDIZADOS.md`, `TEMPLATES.md`) e os
 scripts de runtime em `.agents/scripts/` (`detect-projects.sh`,
 `pipeline-status.sh`, `review-input.sh`, `design-snapshot.mjs`, `board.sh`,
 `render-refinement.mjs` e o template fixo `refinement-template.html`), mais os
-10 comandos (`/orquestrador*` + `/time-design`) em `.claude/commands/`, mais a
+11 comandos (`/orquestrador*` + `/time-design`) em `.claude/commands/`, mais a
 skill `coding-standards` em `.claude/skills/coding-standards/SKILL.md`. Como
 `claude` está sempre presente em `AI_TARGETS`, essa camada nunca varia.
 

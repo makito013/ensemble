@@ -138,3 +138,69 @@ lugar das saídas `01`..`06`. Antes, rode o renderizador: saída `3`
 responsável → avise quem está com ele e pergunte se assume mesmo assim. Ao
 assumir: `board.sh set <id> Responsável <você>`, `Branch <branch atual>` e
 `Status em-andamento`.
+
+## Modo autônomo (/orquestrador-refinamento)
+
+Refinamento sem ninguém no chat: chamado por uma plataforma com a instrução
+pronta. As regras comuns (instrução, não parada, decisão pendente,
+perguntas, linha de status, estado por cartão, retomada, limites) estão em
+`.agents/AUTONOMO.md` — leia-o antes. Aqui só o que é próprio do
+refinamento. Onde esta seção contradiz o resto deste documento (gate,
+aprovação final, assistente), vale esta.
+
+1. **Entrada e retomada.** Extraia demanda, cartão, canais e fechamento.
+   `board.sh find-external` decide entre execução nova e retomada. Execução
+   nova: cartão local com `Externo`, `board.sh lock`, pasta `$RUN`, demanda
+   verbatim em `$RUN/00-demanda.md`.
+2. **Tamanho.** Leitura rasa da demanda e do código. O tamanho define as
+   etapas; grave-o com a justificativa em `$RUN/00-sessao.md` e no log do
+   cartão. Tier: critério de `.agents/PIPELINE.md`, "Tier da demanda".
+
+   | Tamanho | Exemplo | Etapas |
+   |---------|---------|--------|
+   | Trivial | texto, config, ajuste de uma linha | Analista, Refinador |
+   | Pequeno | bug localizado, ajuste em uma tela | Analista, TL, Antecipador, Refinador |
+   | Padrão | funcionalidade nova | Analista, PO, TL, Antecipador, Refinador; Designer se há interface; Arquiteto se muda dados ou contratos |
+   | Grande | várias áreas ou risco alto | Analista, PO, Arquiteto, BDD, Designer (se há interface), TL, Antecipador, Refinador |
+
+   `.agents/TEAM.md`, se existir, só acrescenta etapas; nunca tira o
+   Analista nem o Refinador. Grande demais para um cartão só: refine o que
+   der e leve a divisão como pergunta — não crie cartões.
+3. **Etapas.** Subagentes isolados, como sempre, com caminhos dentro de
+   `$RUN/`. O gate pós-Analista não para: o entendimento dele vai para o
+   documento e as pendências seguem "Decisão pendente no modo autônomo".
+4. **Protótipo.** Com interface envolvida e tamanho Padrão ou Grande: um
+   protótipo HTML estático, pela mecânica de protótipos de
+   `.agents/PLAN-FLOW.md` (um só, sem variações), gravado na pasta do
+   cartão. O Time de Design só entra se a instrução pedir.
+5. **Refinador e render.** `refinamento.json` na pasta do cartão e
+   `render-refinement.mjs`, como na "Sequência". Toda decisão provisória
+   entra em `questions[]` como bloqueante sem `answer`, com a recomendação.
+   - `1` → redispare o Refinador uma vez com os erros; persistindo,
+     `STATUS=FALHOU`.
+   - `3` → rodada de perguntas (passo 6).
+   - `0` → entrega (passo 8).
+6. **Rodada de perguntas.** Registre todas pelo canal, anexe o
+   `refinamento.html` como rascunho (e o protótipo), `board.sh unlock` e
+   encerre com `STATUS=AGUARDANDO_RESPOSTA`.
+7. **Retomada com respostas.** Grave cada resposta em `$RUN/00-decisoes.md`
+   e no `refinamento.json` (`answer` + `answeredBy`). Resposta igual à
+   provisória: nada a refazer. Resposta que contraria a provisória:
+   redispare só a etapa afetada e depois o Refinador. Renderize de novo.
+   Cada pergunta que precisou de segunda rodada vira candidata de
+   aprendizado para `ANTECIPADOR.md` (`board.sh learn`).
+8. **Entrega.** Pelo canal:
+   - descrição do cartão reescrita a partir do JSON (resumo, não cópia):
+     **O quê**, **Onde**, **Critérios de aceitação**, **Decisões que o
+     desenvolvimento tomará sozinho** (as contingências) e os avisos
+     (`CONFLITO` do `board.sh related`, suposições adotadas);
+   - `refinamento.html` final e protótipo anexados.
+
+   No cartão local: `board.sh attach <id> $RUN/0[1-6]*.md`, "Resumo", "Onde"
+   e "Critérios de aceitação" preenchidos, `Refinamento refinamento.html`,
+   `Status pronto`. Depois o fechamento da instrução e `STATUS=CONCLUIDO`.
+
+Não há aprovação final: o controle do dono é o cartão refinado (as
+contingências estão na descrição, antes de o cartão avançar) e, depois, o
+PR. Nunca dispare Dev, QA, Revisor ou Segurança, nem crie branch, neste
+modo.

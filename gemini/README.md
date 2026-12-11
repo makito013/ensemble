@@ -37,6 +37,7 @@ gemini/
     ├── orquestrador-pr/       → revisão de PR local (Revisor + Segurança)
     ├── orquestrador-plan/     → planejamento avulso de uma ideia (Grill, opções, protótipos)
     ├── orquestrador-refinar/  → só o Time de Refinamento: deixa a tarefa pronta no quadro
+    ├── orquestrador-refinamento/ → refinamento autônomo: instrução pronta, perguntas no card, linha STATUS=
     ├── orquestrador-quadro/   → quadro de tarefas (feito/em andamento/pronto) e compartilhamento
     ├── grill/                 → interrogador socrático do orquestrador-plan
     │

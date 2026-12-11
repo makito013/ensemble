@@ -82,8 +82,8 @@ check "$ROOT/agentes/DEV-DESIGN.md" '.html' "DEV-DESIGN.md menciona formato .htm
 
 # 8: init-project/SKILL.md atualizado com a contagem nova
 check "$ROOT/claude/skills/init-project/SKILL.md" '21 personas' "SKILL.md menciona 21 personas"
-check "$ROOT/claude/skills/init-project/SKILL.md" '29 arquivos' "SKILL.md menciona 29 arquivos"
-check "$ROOT/claude/skills/init-project/SKILL.md" '10 comandos' "SKILL.md menciona 10 comandos (+/orquestrador-refinar, /orquestrador-quadro)"
+check "$ROOT/claude/skills/init-project/SKILL.md" '30 arquivos' "SKILL.md menciona 30 arquivos"
+check "$ROOT/claude/skills/init-project/SKILL.md" '11 comandos' "SKILL.md menciona 11 comandos (+/orquestrador-refinar, /orquestrador-quadro, /orquestrador-refinamento)"
 
 # 9: diff dos 4 pares fonte/espelho tocados nesta Fase 3 (fora do array PERSONAS)
 FASE3_PAIRS_DIFFB=("commands/time-design.md:.claude/commands/time-design.md")
