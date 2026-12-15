@@ -19,7 +19,7 @@ git config --global init.defaultBranch main; git config --global core.autocrlf f
 A="$TMP/author"; mkdir -p "$A/agentes" "$A/commands"
 echo v1 >"$A/agentes/TL.md"
 printf -- '---\ndescription: um\n---\ncorpo\n' >"$A/commands/um.md"
-git -C "$A" init -q; git -C "$A" add -A; git -C "$A" commit -qm v1
+git -C "$A" init -q; git -C "$A" symbolic-ref HEAD refs/heads/main; git -C "$A" add -A; git -C "$A" commit -qm v1
 git clone -q --bare "$A" "$TMP/remote.git"
 git -C "$A" remote add origin "$TMP/remote.git"
 G="$TMP/global"; git clone -q "$TMP/remote.git" "$G"
