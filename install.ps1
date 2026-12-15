@@ -5,6 +5,9 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+# .NET calls know neither "~" nor PowerShell's current folder.
+$Target = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Target)
+
 function Resolve-RealPath([string]$Path) {
     $current = (Resolve-Path -LiteralPath $Path).Path
     while ($true) {

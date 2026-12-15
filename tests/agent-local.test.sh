@@ -131,6 +131,19 @@ eq "$(val DESATUALIZADA "$(AGENTES_PIPELINE_HOME="$N" al resolve TL)")" sim "res
 err="$(AGENTES_PIPELINE_HOME="$N" al refresh TL 2>&1 >/dev/null)"; rc=$?
 [[ $rc -ne 0 && "$(wc -l <<<"$err")" -eq 1 && "$err" == *git* ]] && pass "refresh sem git falha com uma linha clara" || bad "refresh sem git: rc=$rc '$err'"
 
+# --- a failed write is never reported as success ---
+W="$TMP/escrita"; mkdir -p "$W/.agents"; cd "$W"; al copy TL >/dev/null
+cp "$G/agentes/TL.md" "$TMP/tl.bak"; echo nova >>"$G/agentes/TL.md"
+rm .agents/TL.md; mkdir -p "$TMP/fora"; cp "$TMP/tl.bak" .agents/TL.md; chmod 444 .agents/TL.md
+if [[ "$(id -u)" -ne 0 ]]; then
+  o="$(al refresh TL 2>/dev/null)"; eq "$?" 1 "sem permissão de escrita, refresh falha"
+  hasnt "$o" "REFRESHED=TL" "e não diz que atualizou"
+  has "$(al status)" "TL copia desatualizada" "e o aviso continua"
+fi
+chmod 644 .agents/TL.md; cp "$TMP/tl.bak" "$G/agentes/TL.md"
+L="$TMP/pasta-antiga"; mkdir -p "$L/agentes"; echo p >"$L/agentes/PIPELINE.md"; cd "$L"
+has "$(al init)" "LEGACY=yes" "pasta ./agentes também é instalação antiga"
+
 # --- documents wired to the script ---
 LOCAL_DOC="$ROOT/agentes/LOCAL.md"
 grep -qF 'O agente local TL está desatualizado. Rode `/orquestrador-atualizar TL` para atualizar o agente local.' "$LOCAL_DOC" &&
@@ -140,6 +153,8 @@ for n in orquestrador time-design orquestrador-{fix,init,plan,pr,refinar,refinam
     grep -qF 'agent-local.sh init' "$f" && grep -qF 'LOCAL.md' "$f" && pass "${f#"$ROOT"/} prepara a sessão" || bad "${f#"$ROOT"/} não chama agent-local.sh init"
   done
 done
+dispatch="$(grep -nE '(instru|leia|ler)[^.]*`~/agentes-pipeline/agentes/[A-Z<]' "$ROOT"/agentes/{TIME-DESIGN-FLOW,PLAN-FLOW}.md | grep -iE 'subagente|prompt|instruíd' || true)"
+[[ -z "$dispatch" ]] && pass "fluxos sob demanda também disparam com caminho absoluto" || bad "disparo com ~: $dispatch"
 grep -qF '<GLOBAL>/agentes/<PERSONA>.md' "$ROOT/agentes/ORQUESTRADOR.md" && pass "disparo usa caminho absoluto" || bad "disparo sem caminho absoluto"
 grep -qF '.agents/ajustes/<PERSONA>.md' "$ROOT/agentes/APRENDIZADOS.md" && pass "aprendizado local vai para o ajuste" || bad "APRENDIZADOS.md sem ajustes"
 

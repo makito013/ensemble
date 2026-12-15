@@ -16,16 +16,24 @@
 #   REMOVE_CUSTOMIZED <path>    had local changes that only the backup keeps
 #   TO_ADJUST <path>            added lines moved to .agents/ajustes/<NAME>.md
 #   KEEP_LOCAL <path> base=<blob|null>   registered as a full local copy
+#   ADJUST_TRACKED <path>       versioned persona, left in place; its added
+#                               lines were copied to .agents/ajustes/<NAME>.md
+#   KEEP_NEWER <path>           ./agentes also has this data file; the one in
+#                               .agents/ stays, the other goes to the backup
 #   KEEP_SKILL <path>           customized Antigravity skill, left in place
 #   SKIP_TRACKED <path>         versioned and harmless: left in place
 #   BLOCKED <path>              versioned and would break: see exit 3
-#   STALE_BLOCK AGENTS.md       versioned file with the old pipeline block
+#   STALE_BLOCK AGENTS.md       old pipeline block, versioned or with broken
+#                               markers: left for the owner
+#   LEFTOVER <path>             could not be deleted; harmless, delete by hand
 # then REMOVED= TO_ADJUST= KEPT_LOCAL= SKIPPED_TRACKED= BACKUP=, or
 # NOTHING_TO_MIGRATE.
 #
-# Exit codes: 0 ok; 2 usage, or both ./agentes and ./.agents are installs;
-# 3 blocked by versioned files, nothing changed; 4 the global commands are not
-# installed in this Claude profile yet, nothing changed.
+# Exit codes: 0 ok; 2 usage, both ./agentes and ./.agents are installs, or the
+# global install has no git history; 3 blocked by versioned files; 4 the global
+# commands are not installed in this Claude profile yet; 5 git refuses to read
+# the project. In all of those nothing changed. 1 = failed half way: no original
+# was deleted before its rules were saved, fix the cause and run again.
 set -euo pipefail
 
 usage() { sed -n '2,/^# Exit codes/p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
@@ -47,11 +55,29 @@ SELF=0; [[ "$PROJECT" == "$GLOBAL" ]] && SELF=1
 W="$(mktemp -d)"
 trap 'rm -rf "$W"' EXIT
 
+# An unreadable repository must never look like "nothing is versioned".
+if ! git ls-files >"$W/tracked" 2>"$W/git-error"; then
+  up="$PROJECT"
+  while :; do
+    if [[ -e "$up/.git" ]]; then
+      cat "$W/git-error" >&2
+      echo "migrate-project: git cannot read this repository, so versioned files are unknown; nothing changed" >&2
+      exit 5
+    fi
+    [[ "$up" != "$(dirname "$up")" ]] || break
+    up="$(dirname "$up")"
+  done
+  : >"$W/tracked"
+fi
+is_tracked() { awk -v p="$1" '$0 == p || index($0, p "/") == 1 { f = 1; exit } END { exit !f }' "$W/tracked"; }
+
 # --- what is installed here ---
 REG=".agents/.copias-locais.json"
 registered() { [[ -f "$REG" ]] && grep -qF "\"$1.md\":" "$REG"; }
 new_install=0 old_install=0
-if [[ -f .agents/.init-manifest.json ]] || { [[ -f .agents/PIPELINE.md ]] && ! registered PIPELINE; }; then new_install=1; fi
+# The registry marks a migrated project, where versioned leftovers are expected.
+leftover() { [[ -f "$1" ]] && { [[ ! -f "$REG" ]] || ! is_tracked "$1"; }; }
+if leftover .agents/.init-manifest.json || { leftover .agents/PIPELINE.md && ! registered PIPELINE; }; then new_install=1; fi
 if [[ "$SELF" -eq 0 && -f agentes/PIPELINE.md && ! -f "$REG" ]]; then old_install=1; fi
 if [[ $new_install -eq 1 && $old_install -eq 1 ]]; then
   echo "migrate-project: both ./agentes and ./.agents look like installs; keep one and run again" >&2
@@ -66,8 +92,10 @@ fi
 A=".agents"            # where the persona copies are read from
 if [[ $old_install -eq 1 ]]; then A="agentes"; fi
 
-git ls-files >"$W/tracked" 2>/dev/null || : >"$W/tracked"
-is_tracked() { awk -v p="$1" '$0 == p || index($0, p "/") == 1 { f = 1; exit } END { exit !f }' "$W/tracked"; }
+if [[ ! -e "$GLOBAL/.git" ]]; then
+  echo "migrate-project: the global install is not a git repository, cannot tell templates from your changes: $GLOBAL" >&2
+  exit 2
+fi
 
 # Every version a template ever had: "<path> <blob>".
 git -C "$GLOBAL" log --all --raw --no-abbrev --no-renames --format= -- \
@@ -144,8 +172,13 @@ while IFS= read -r f; do
   if [[ -f "$A/$f.new" ]] && ! is_tracked "$A/$f.new"; then plan "REMOVE .agents/$f.new"; fi
   [[ -f "$A/$f" ]] || continue
   if registered "$name"; then continue; fi
-  if [[ "$A" == .agents ]] && is_tracked "$A/$f"; then plan "SKIP_TRACKED .agents/$f"; continue; fi
   classify "$A/$f" "agentes/$f"
+  if [[ "$A" == .agents ]] && is_tracked "$A/$f"; then
+    case "$CLASS" in
+      same) plan "SKIP_TRACKED .agents/$f"; continue ;;
+      added) plan "ADJUST_TRACKED .agents/$f"; queue_adjust "$name"; continue ;;
+    esac
+  fi
   case "$CLASS" in
     same) plan "REMOVE .agents/$f" ;;
     added) plan "TO_ADJUST .agents/$f"; queue_adjust "$name" ;;
@@ -175,7 +208,15 @@ while IFS= read -r f; do
   if [[ "$A" == .agents ]]; then plan_replaced "$A/scripts/$f" "agentes/scripts/$f" skip
   elif [[ -f "$A/scripts/$f" ]]; then plan "REMOVE .agents/scripts/$f"; fi
 done <"$W/scripts"
-if [[ -f .agents/.init-manifest.json ]]; then plan "REMOVE .agents/.init-manifest.json"; fi
+if [[ -f .agents/.init-manifest.json ]]; then
+  if is_tracked .agents/.init-manifest.json; then plan "SKIP_TRACKED .agents/.init-manifest.json"
+  else plan "REMOVE .agents/.init-manifest.json"; fi
+fi
+if [[ $old_install -eq 1 && -d .agents ]]; then
+  while IFS= read -r f; do
+    if [[ -e ".agents/$f" ]] && ! cmp -s "agentes/$f" ".agents/$f"; then plan "KEEP_NEWER .agents/$f"; fi
+  done < <(cd agentes && find . ! -type d | sed 's|^\./||' | LC_ALL=C sort)
+fi
 
 { templates_in gemini/skills | sed 's#/.*##'; ls "$GLOBAL/gemini/skills"; } | LC_ALL=C sort -u >"$W/skills"
 if [[ -L .agents/skills ]]; then
@@ -207,8 +248,12 @@ if [[ "$SELF" -eq 0 ]]; then
     while IFS= read -r s; do plan_replaced ".$e/skills/$s" - block; done <"$W/eskills"
   done
   plan_replaced .cursor/rules/coding-standards.mdc cursor/rules/coding-standards.mdc skip
-  if [[ -f AGENTS.md ]] && grep -qF '<!-- agentes-pipeline:begin -->' AGENTS.md && is_tracked AGENTS.md; then
-    plan "STALE_BLOCK AGENTS.md"
+  if [[ -f AGENTS.md ]] && grep -qF '<!-- agentes-pipeline:begin -->' AGENTS.md; then
+    cp AGENTS.md "$W/AGENTS.md"
+    if is_tracked AGENTS.md ||
+      ! bash "$GLOBAL/scripts/agents-md-block.sh" apply "$W/AGENTS.md" "$GLOBAL/codex/AGENTS-block.md" >/dev/null 2>&1; then
+      plan "STALE_BLOCK AGENTS.md"
+    fi
   fi
 fi
 
@@ -225,18 +270,27 @@ if [[ "$DRY" -eq 0 ]]; then
   BACKUP=".agents-backups/$(date +%Y%m%d-%H%M%S)"
   n=1; while [[ -e "$BACKUP" ]]; do n=$((n + 1)); BACKUP="${BACKUP%%_*}_$n"; done
   mkdir -p "$BACKUP"
-  if [[ $old_install -eq 1 ]]; then
-    cp -Rp agentes "$BACKUP/agentes"
-    mkdir -p .agents
-    cp -Rp agentes/. .agents/
-    if ! is_tracked agentes; then rm -rf agentes; fi
-  elif [[ -d .agents ]]; then
+  if [[ -d .agents ]]; then
     mkdir -p "$BACKUP/.agents"
     for entry in .agents/* .agents/.[!.]*; do
       [[ -e "$entry" ]] || continue
       case "$entry" in .agents/.backup-*) continue ;; esac   # older in-tree backups
       cp -Rp "$entry" "$BACKUP/.agents/"
     done
+  fi
+  if [[ $old_install -eq 1 ]]; then
+    cp -Rp agentes "$BACKUP/agentes"
+    # What is already in .agents/ is newer (a global command created it).
+    (cd agentes && find . ! -type d) >"$W/move"
+    while IFS= read -r f; do
+      f="${f#./}"
+      [[ ! -e ".agents/$f" ]] || continue
+      # Leaving goes straight from ./agentes: a copy here would make a run
+      # after a failure look like two installs.
+      ! grep -qxF -e "REMOVE .agents/$f" -e "TO_ADJUST .agents/$f" "$W/plan" || continue
+      mkdir -p "$(dirname ".agents/$f")"
+      cp -Pp "agentes/$f" ".agents/$f"
+    done <"$W/move"
   fi
   if [[ -f AGENTS.md ]]; then cp -p AGENTS.md "$BACKUP/"; fi
   sed -n 's/^REMOVE[_A-Z]* \(\.c.*\)/\1/p' "$W/plan" | while IFS= read -r p; do
@@ -249,31 +303,27 @@ if [[ "$DRY" -eq 0 ]]; then
     sed -n 's/^ *"\(.*\)\.md": *{ *"base": *"\{0,1\}\([0-9a-z]*\)"\{0,1\} *}.*/\1 \2/p' "$REG" >"$W/registry"
   fi
   while read -r action path extra; do
-    case "$action" in
-      REMOVE | REMOVE_CUSTOMIZED | TO_ADJUST) rm -rf "${path:?}${extra:+ $extra}" ;;
-      KEEP_LOCAL)
-        bash "$GLOBAL/scripts/rewrite-pipeline-paths.sh" "$path"
-        name="$(basename "$path" .md)"
-        echo "$name ${extra#base=}" >>"$W/registry" ;;
-    esac
+    [[ "$action" == KEEP_LOCAL ]] || continue
+    is_tracked "$path" || bash "$GLOBAL/scripts/rewrite-pipeline-paths.sh" "$path"
+    echo "$(basename "$path" .md) ${extra#base=}" >>"$W/registry"
   done <"$W/plan"
-  rmdir .agents/scripts .agents/skills .claude/commands .claude/skills .claude \
-    .codex/skills .codex .cursor/skills .cursor/rules .cursor 2>/dev/null || true
 
   for rules in "$W"/adjust/*.rules; do
     [[ -f "$rules" ]] || continue
     name="$(basename "$rules" .rules)"
     out=".agents/ajustes/$name.md"
     mkdir -p .agents/ajustes
+    bash "$GLOBAL/scripts/rewrite-pipeline-paths.sh" "$rules" "$W/adjust/$name.learned"
     if [[ -f "$out" ]]; then
-      { echo; cat "$rules" "$W/adjust/$name.learned"; } >>"$out"
+      # Only lines it does not have yet: a run after a failure adds nothing.
+      cat "$rules" "$W/adjust/$name.learned" | grep -vxF -f "$out" >"$W/new" || true
+      if [[ -s "$W/new" ]]; then { echo; cat "$W/new"; } >>"$out"; fi
     else
       { printf '# Ajustes de %s neste projeto\n\n## Regras\n\n' "$name"
         cat "$rules"
         printf '\n## Aprendizados\n'
         cat "$W/adjust/$name.learned"; } >"$out"
     fi
-    bash "$GLOBAL/scripts/rewrite-pipeline-paths.sh" "$out"
   done
 
   # Always written: its presence marks the project as migrated.
@@ -282,11 +332,21 @@ if [[ "$DRY" -eq 0 ]]; then
          { v = ($2 == "null") ? "null" : "\"" $2 "\""
            printf "%s    \"%s.md\": { \"base\": %s }", (NR > 1 ? ",\n" : ""), $1, v }
          END { print "\n  }\n}" }' >"$REG"
-  if [[ "$SELF" -eq 0 && -f AGENTS.md ]] && grep -qF '<!-- agentes-pipeline:begin -->' AGENTS.md && ! is_tracked AGENTS.md; then
+  if [[ "$SELF" -eq 0 && -f AGENTS.md ]] && grep -qF '<!-- agentes-pipeline:begin -->' AGENTS.md && ! grep -qx 'STALE_BLOCK AGENTS.md' "$W/plan"; then
     bash "$GLOBAL/scripts/agents-md-block.sh" apply AGENTS.md "$GLOBAL/codex/AGENTS-block.md"
   fi
   bash "$GLOBAL/agentes/scripts/agent-local.sh" ensure-ignored .agents
   bash "$GLOBAL/agentes/scripts/agent-local.sh" ensure-ignored .agents-backups
+
+  # Everything is saved: only now do the originals go away.
+  while read -r action path extra; do
+    case "$action" in REMOVE | REMOVE_CUSTOMIZED | TO_ADJUST) ;; *) continue ;; esac
+    path="${path:?}${extra:+ $extra}"
+    rm -rf "$path" || echo "LEFTOVER $path"
+  done <"$W/plan"
+  if [[ $old_install -eq 1 ]] && ! is_tracked agentes; then rm -rf agentes || echo "LEFTOVER agentes"; fi
+  rmdir .agents/scripts .agents/skills .claude/commands .claude/skills .claude \
+    .codex/skills .codex .cursor/skills .cursor/rules .cursor 2>/dev/null || true
 fi
 echo "REMOVED=$(count REMOVE)"
 echo "TO_ADJUST=$(count 'TO_ADJUST ')"

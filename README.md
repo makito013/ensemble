@@ -296,6 +296,11 @@ O Superpowers habilita:
 | Pipeline | `~/agentes-pipeline/` (uma vez na máquina) | personas, fluxos, scripts, comandos |
 | Dados do projeto | `./.agents/` (ou `./.agents-shared/`, se você compartilhar o quadro) | `CONTEXTO.md`, `TEAM.md`, quadro, planos, estado, histórico, design system |
 
+Como as personas ficam fora da pasta do projeto, o Claude Code pode pedir
+permissão para lê-las, conforme o seu modo de permissão. Para não ser
+perguntado, inclua a pasta em `permissions.additionalDirectories` no
+`settings.json` do perfil.
+
 ### Customizar um agente num projeto só
 
 - **Ajuste (o normal):** `.agents/ajustes/TL.md`. Você escreve só as regras

@@ -7,7 +7,8 @@
 #   .agents/<NAME>.md            -> ~/agentes-pipeline/agentes/<NAME>.md
 #                                   (NAME exists in agentes/; project data
 #                                   files such as CONTEXTO.md never do)
-#   .agents/scripts/             -> ~/agentes-pipeline/agentes/scripts/
+#   .agents/scripts/<file>       -> ~/agentes-pipeline/agentes/scripts/<file>
+#                                   (file exists there; --check flags them all)
 #   .claude/commands/<name>.md   -> ~/agentes-pipeline/commands/<name>.md
 #                                   (name exists in commands/)
 #
@@ -34,9 +35,10 @@ names_of() {
   done
   printf '%s' "$out"
 }
-export PERSONAS COMMANDS CHECK
+export PERSONAS COMMANDS SCRIPTS CHECK
 PERSONAS="$(names_of "$ROOT/agentes")"
 COMMANDS="$(names_of "$ROOT/commands")"
+SCRIPTS="$(cd "$ROOT/agentes/scripts" 2>/dev/null && printf '%s\n' * | sed 's/[^A-Za-z0-9_-]/\\&/g' | paste -sd '|' - || true)"
 
 files=()
 for arg in "$@"; do
@@ -54,7 +56,9 @@ done
 
 perl -e '
   use strict; use warnings;
-  my ($p, $c, $check) = @ENV{qw(PERSONAS COMMANDS CHECK)};
+  my ($p, $c, $s, $check) = @ENV{qw(PERSONAS COMMANDS SCRIPTS CHECK)};
+  # A project may keep scripts of its own in .agents/scripts/.
+  my $own = $check ? qr{} : qr{(?=(?:$s)(?![\w.-]*\w)|[^\w.-]|$)};
   my $g = "~/agentes-pipeline";
   my $start = qr{(?<![\w/.\-\}])(?:\./)?};
   my $found = 0;
@@ -67,7 +71,7 @@ perl -e '
       $n++;
       my $hits = 0;
       $hits += $line =~ s{$start\.agents/($p)\.md\b}{$g/agentes/$1.md}g;
-      $hits += $line =~ s{$start\.agents/scripts/}{$g/agentes/scripts/}g;
+      $hits += $line =~ s{$start\.agents/scripts/$own}{$g/agentes/scripts/}g;
       $hits += $line =~ s{$start\.claude/commands/($c)\.md\b}{$g/commands/$1.md}g;
       next unless $hits;
       $changed = 1;

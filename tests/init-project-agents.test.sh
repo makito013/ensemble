@@ -16,7 +16,7 @@ for d in CONTEXTO.md TEAM.md PIPELINE-STATE.md .pipeline-history/ design-system/
   check "$d" "lista $d como dado do projeto"
 done
 check './.agents-backups/' "diz onde fica o backup"
-for o in TO_ADJUST KEEP_LOCAL KEEP_SKILL REMOVE_CUSTOMIZED STALE_BLOCK BLOCKED; do
+for o in ADJUST_TRACKED KEEP_NEWER LEFTOVER TO_ADJUST KEEP_LOCAL KEEP_SKILL REMOVE_CUSTOMIZED STALE_BLOCK BLOCKED; do
   check "$o" "explica $o"
   grep -q "$o" "$ROOT/scripts/migrate-project.sh" && echo "PASS: script emite $o" || { echo "FAIL: script não emite $o"; fail=1; }
 done

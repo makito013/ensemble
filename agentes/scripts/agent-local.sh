@@ -18,7 +18,7 @@
 #   agent-local.sh accept <NAME>     the copy was merged by hand: mark as current
 #   agent-local.sh ensure-ignored <path>
 #
-# Exit codes: 0 ok; 1 error; 2 usage; 3 refresh left conflicts (<NAME>.md.new);
+# Exit codes: 0 ok; 1 error (refresh: a copy could not be written); 2 usage; 3 refresh left conflicts (<NAME>.md.new);
 # 4 unknown name or missing global install; 5 copy would overwrite a file.
 set -euo pipefail
 
@@ -85,12 +85,20 @@ ensure_ignored() {
   printf '%s/\n' "$path" >>"$exclude"
 }
 
+# The registry marks a migrated project, where versioned leftovers are expected.
+leftover() {
+  [[ -f "$1" ]] || return 1
+  [[ ! -f "$REGISTRY" ]] || [[ -z "$(git ls-files -- "$1" 2>/dev/null)" ]]
+}
+
 cmd_init() {
   local name base f legacy=no
   mkdir -p "$DATA"
   ensure_ignored "$DATA"
-  if [[ -f "$DATA/.init-manifest.json" ]] || { [[ -f "$DATA/PIPELINE.md" ]] && ! is_copy PIPELINE; }; then
+  if leftover "$DATA/.init-manifest.json" || { leftover "$DATA/PIPELINE.md" && ! is_copy PIPELINE; }; then
     legacy=yes
+  elif [[ -f agentes/PIPELINE.md && ! -f "$REGISTRY" && "$(pwd -P)" != "$GLOBAL_ROOT" ]]; then
+    legacy=yes   # layout from before .agents/ existed
   fi
   echo "GLOBAL=$(native_path "$GLOBAL_ROOT")"
   echo "LEGACY=$legacy"
@@ -163,7 +171,9 @@ rewrite_old_paths() {
   [[ ! -f "$tool" ]] || bash "$tool" "$1"
 }
 
-# 0 = refreshed or already current; 3 = conflict left in <NAME>.md.new
+# 0 = refreshed or already current; 3 = conflict left in <NAME>.md.new; 1 = the
+# copy could not be written. Runs inside `||`, where set -e is off: every write
+# is checked here.
 refresh_one() {
   local name="$1" local_file="$DATA/$1.md" src="$GLOBAL_ROOT/agentes/$1.md" base now tmp crlf=0
   if [[ ! -f "$src" ]]; then echo "NO_GLOBAL=$name"; return 0; fi
@@ -180,19 +190,24 @@ refresh_one() {
     ! git -C "$GLOBAL_ROOT" cat-file -p "$base" 2>/dev/null | tr -d '\r' >"$tmp/base" ||
     ! rewrite_old_paths "$tmp/base" ||
     ! git merge-file -p "$tmp/local" "$tmp/base" "$tmp/global" >"$tmp/merged" 2>/dev/null; then
-    cp "$src" "$local_file.new"
     rm -rf "$tmp"
+    cp "$src" "$local_file.new" || return 1
     echo "CONFLICT=$name"
     return 3
   fi
-  if [[ "$crlf" -eq 1 ]]; then sed 's/$/\r/' "$tmp/merged" >"$local_file"; else cp "$tmp/merged" "$local_file"; fi
+  if [[ "$crlf" -eq 1 ]]; then sed -i 's/$/\r/' "$tmp/merged"; fi
+  if ! cat "$tmp/merged" >"$local_file"; then
+    rm -rf "$tmp"
+    echo "agent-local: could not write $local_file; it was not updated" >&2
+    return 1
+  fi
   rm -rf "$tmp" "$local_file.new"
-  register "$name" "$now"
+  register "$name" "$now" || return 1
   echo "REFRESHED=$name"
 }
 
 cmd_refresh() {
-  local names name rc=0
+  local names name one rc=0
   if [[ -n "${1:-}" ]]; then
     parse_name "$1"
     is_copy "$NAME" || die 4 "no local copy registered: $NAME"
@@ -205,7 +220,7 @@ cmd_refresh() {
     die 1 "the global install is not a git repository, cannot merge: $GLOBAL_ROOT"
   for name in $names; do
     [[ -f "$DATA/$name.md" ]] || continue
-    refresh_one "$name" || rc=3
+    refresh_one "$name" || { one=$?; [[ $rc -eq 1 ]] || rc=$one; }
   done
   return "$rc"
 }

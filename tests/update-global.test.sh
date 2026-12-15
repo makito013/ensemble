@@ -64,6 +64,9 @@ has "$o" "ERROR=fetch" "remoto inacessível é relatado"; eq "$(head_of)" "$h" "
 mkdir "$TMP/nogit"; o="$(AGENTES_PIPELINE_HOME="$TMP/nogit" bash "$UP")"; eq "$?" 2 "sem git sai 2"
 has "$o" "ERROR=not-a-git-repo" "instalação sem git é relatada"
 
+o="$(AGENTES_PIPELINE_HOME="$TMP/sumiu" bash "$UP" 2>&1)"; eq "$?" 2 "instalação ausente sai 2"
+has "$o" "ERROR=not-installed" "instalação ausente é relatada"
+
 # --- the command and its mirrors ---
 C="$ROOT/commands/orquestrador-atualizar.md"
 for t in update-global.sh 'agent-local.sh refresh' 'agent-local.sh status' REINSTALL CONFLICT; do

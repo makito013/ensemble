@@ -35,8 +35,12 @@ arquivo por arquivo. Nunca faça nada disso à mão.
    `bash ~/agentes-pipeline/scripts/migrate-project.sh . --dry-run`
    - `NOTHING_TO_MIGRATE` → diga que não há nada a instalar nem a migrar e
      que `/orquestrador` já funciona aqui. Fim.
-   - Saída 2 → há duas instalações (`./agentes` e `./.agents`): mostre a
-     mensagem e pare; quem decide qual vale é o usuário.
+   - Saída 2 → há duas instalações (`./agentes` e `./.agents`) ou a
+     instalação global não tem histórico git: mostre a mensagem e pare; quem
+     decide é o usuário.
+   - Saída 5 → o git se recusa a ler o repositório (em geral, "dubious
+     ownership"). Nada foi alterado. Mostre a mensagem do git e pare: liberar
+     a pasta em `safe.directory` é decisão do usuário.
    - Saída 3 → o projeto **versiona** comandos ou skills do pipeline
      (linhas `BLOCKED`). Nada foi alterado. Mostre a lista e pergunte se pode
      removê-los da pasta de trabalho (a remoção aparece no `git status` e
@@ -47,14 +51,22 @@ arquivo por arquivo. Nunca faça nada disso à mão.
      `install.ps1` de `~/agentes-pipeline` neste perfil e pare.
 2. Mostre o resumo por tipo de decisão (não a lista inteira) e rode de
    verdade: `bash ~/agentes-pipeline/scripts/migrate-project.sh .`
+   Saída 1 aqui = falhou no meio. Nenhum original sai antes de as regras
+   dele estarem gravadas: mostre o erro, resolva a causa e rode de novo.
 3. Relate em poucas linhas:
    - totais e o caminho do backup;
    - `TO_ADJUST`: que regras viraram ajuste;
+   - `ADJUST_TRACKED`: persona versionada que ficou no lugar, com as regras
+     dela copiadas para o ajuste (é o ajuste que vale);
+   - `KEEP_NEWER`: havia o mesmo dado em `./agentes` e em `./.agents`; ficou o
+     de `./.agents` e o outro está no backup;
+   - `LEFTOVER`: não deu para apagar; pode ser apagado à mão;
    - `KEEP_LOCAL`: agentes que continuam com cópia própria e o comando
      `/orquestrador-atualizar <PERSONA>` para trazer a versão nova;
    - `KEEP_SKILL` e `REMOVE_CUSTOMIZED`: o que tinha mudança própria (no
      segundo caso, ela ficou só no backup);
-   - `STALE_BLOCK AGENTS.md`: o `AGENTS.md` versionado ainda tem o bloco
+   - `STALE_BLOCK AGENTS.md`: o `AGENTS.md` (versionado ou com os marcadores
+     quebrados) ainda tem o bloco
      antigo do pipeline, entre os marcadores `agentes-pipeline`; pode ser
      apagado à mão, porque o bloco agora é global.
 

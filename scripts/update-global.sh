@@ -9,13 +9,13 @@
 #                                          or skill was added/removed, or a
 #                                          command's frontmatter changed
 #   SKIPPED=dirty | SKIPPED=branch <name>  nothing done, exit 0
-#   ERROR=not-a-git-repo | fetch | diverged   nothing done, exit 2
+#   ERROR=not-installed | not-a-git-repo | fetch | diverged   nothing done, exit 2
 set -euo pipefail
 
 HOME_DIR="${AGENTES_PIPELINE_HOME:-$(dirname "${BASH_SOURCE[0]}")/..}"
-cd "$HOME_DIR"
 export GIT_TERMINAL_PROMPT=0
 stop() { echo "$1"; exit "$2"; }
+cd "$HOME_DIR" 2>/dev/null || stop "ERROR=not-installed" 2
 
 [[ "$(git rev-parse --show-prefix 2>/dev/null || echo none)" == "" ]] || stop "ERROR=not-a-git-repo" 2
 [[ -z "$(git status --porcelain)" ]] || stop "SKIPPED=dirty" 0

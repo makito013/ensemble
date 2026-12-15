@@ -136,6 +136,57 @@ has "$(mig "$T")" "NOTHING_TO_MIGRATE" "e não repete"
 B="$TMP/ambos"; old_install "$B"; cp -R "$OLD/agentes" "$B/agentes"
 before="$(sum "$B")"; mig "$B" >/dev/null 2>&1; eq "$?" 2 "duas instalações: ambíguo"; eq "$(sum "$B")" "$before" "ambíguo não altera nada"
 
+# --- git refuses to read the repository: never assume "nothing is versioned" ---
+D="$TMP/dono"; old_install "$D"; git -C "$D" init -q; git -C "$D" add -A -f; git -C "$D" commit -qm i
+before="$(sum "$D")"; err="$(GIT_TEST_ASSUME_DIFFERENT_OWNER=1 mig "$D" 2>&1 >/dev/null)"; eq "$?" 5 "repositório que o git recusa não migra"
+eq "$(sum "$D")" "$before" "e nada muda"; grep -q 'safe.directory' <<<"$err" && pass "e mostra a mensagem do git" || bad "sem a mensagem do git: $err"
+
+# --- ./agentes install with newer data already in .agents/ ---
+N="$TMP/legado-novo"; mkdir -p "$N/.agents/design-system"; cp -R "$OLD/agentes" "$N/agentes"; mkdir -p "$N/agentes/design-system"
+echo velho >"$N/agentes/CONTEXTO.md"; echo novo >"$N/.agents/CONTEXTO.md"; echo velho >"$N/agentes/design-system/t.json"; echo novo >"$N/.agents/design-system/t.json"; echo so-velho >"$N/agentes/TEAM.md"
+dry="$(mig "$N" --dry-run)"; has "$dry" "KEEP_NEWER .agents/CONTEXTO.md" "simulação avisa do dado que já existe em .agents/"
+o="$(mig "$N")"; eq "$?" 0 "pasta antiga com .agents/ novo migra"
+eq "$(cat "$N/.agents/CONTEXTO.md" "$N/.agents/design-system/t.json" "$N/.agents/TEAM.md")" "$(printf 'novo\nnovo\nso-velho')" "dado novo não é sobrescrito"
+b="$N/$(sed -n 's/^BACKUP=//p' <<<"$o")"
+eq "$(cat "$b/agentes/CONTEXTO.md" "$b/.agents/CONTEXTO.md")" "$(printf 'velho\nnovo')" "backup tem os dois lados"
+
+# --- a failure half way never loses a local rule ---
+F="$TMP/falha"; old_install "$F"; mkdir -p "$F/.agents/ajustes/PO.md"   # a folder where a file must be written
+mig "$F" >/dev/null 2>&1; [[ $? -ne 0 ]] && pass "falha ao gravar o ajuste é erro" || bad "falha ao gravar passou"
+[[ -f "$F/.agents/DEV.md" && -f "$F/.agents/PO.md" ]] && pass "nenhum original sai antes de as regras estarem gravadas" || bad "apagou original antes de gravar"
+rmdir "$F/.agents/ajustes/PO.md"; o="$(mig "$F")"; eq "$?" 0 "depois de resolver, migra"
+eq "$(grep -c '2026-05-01: sempre rode o lint' "$F/.agents/ajustes/DEV.md")" 1 "repetir não duplica a regra"
+
+Z="$TMP/falha-legado"; mkdir -p "$Z/.agents/ajustes/DEV.md"; cp -R "$OLD/agentes" "$Z/agentes"; echo 'regra propria' >>"$Z/agentes/DEV.md"
+mig "$Z" >/dev/null 2>&1; rmdir "$Z/.agents/ajustes/DEV.md"
+mig "$Z" >/dev/null 2>&1; eq "$?" 0 "pasta antiga: repetir depois de uma falha funciona"
+grep -qx 'regra propria' "$Z/.agents/ajustes/DEV.md" 2>/dev/null && pass "e a regra é levada" || bad "regra da pasta antiga perdida"
+
+# --- versioned personas and manifest ---
+K="$TMP/personas-git"; old_install "$K"; rm -rf "$K"/.claude "$K"/.codex "$K"/.cursor "$K"/.agents/skills
+git -C "$K" init -q; git -C "$K" add -A; git -C "$K" commit -qm i
+o="$(mig "$K")"; eq "$?" 0 "personas versionadas: migra"
+eq "$(git -C "$K" status --porcelain | grep -v '^??')" "" "nenhum arquivo versionado muda, nem o manifesto"
+has "$o" "ADJUST_TRACKED .agents/DEV.md" "regra de persona versionada é levada e relatada"
+grep -q 'sempre rode o lint' "$K/.agents/ajustes/DEV.md" 2>/dev/null && pass "e vale como ajuste" || bad "regra versionada perdida"
+cd "$K"; has "$(al resolve QA)" "ORIGEM=local" "persona versionada alterada continua valendo"; has "$(al init)" "LEGACY=no" "e o projeto consta como migrado"; cd "$TMP"
+has "$(mig "$K")" "NOTHING_TO_MIGRATE" "e não repete"
+
+# --- the project's own scripts keep their path ---
+S="$TMP/script-proprio"; old_install "$S"; printf '%s\n' '- 2026-07-01: rode .agents/scripts/meu.sh e .agents/scripts/board.sh' >>"$S/.agents/DEV.md"
+mig "$S" >/dev/null
+grep -qF 'rode .agents/scripts/meu.sh e ~/agentes-pipeline/agentes/scripts/board.sh' "$S/.agents/ajustes/DEV.md" && pass "script do projeto mantém o caminho" || bad "caminho do script do projeto: $(grep 2026-07 "$S/.agents/ajustes/DEV.md")"
+
+# --- broken AGENTS.md markers do not abort at the end ---
+M="$TMP/marcador"; old_install "$M"; printf 'texto\n<!-- agentes-pipeline:begin -->\nsem fim\n' >"$M/AGENTS.md"; before="$(cat "$M/AGENTS.md")"
+o="$(mig "$M" 2>/dev/null)"; eq "$?" 0 "marcador quebrado não interrompe a migração"
+has "$o" "STALE_BLOCK AGENTS.md" "e é relatado"; eq "$(cat "$M/AGENTS.md")" "$before" "sem mexer no arquivo"; grep -q '^BACKUP=' <<<"$o" && pass "com resumo" || bad "sem resumo"
+
+# --- global install without git history ---
+X="$TMP/global-sem-git"; cp -R "$G" "$X"; rm -rf "$X/.git"; Y="$TMP/py"; old_install "$Y"; before="$(sum "$Y")"
+err="$(bash "$X/scripts/migrate-project.sh" "$Y" 2>&1 >/dev/null)"; eq "$?" 2 "global sem git: recusa"; eq "$(sum "$Y")" "$before" "global sem git: nada muda"
+[[ "$err" == *"not a git repository"* ]] && pass "com mensagem clara" || bad "mensagem: $err"
+
 # --- the global repository itself ---
 mkdir -p "$G/.agents" "$G/.claude/commands"; cp "$OLD"/agentes/*.md "$G/.agents/"; cp "$G"/commands/*.md "$G/.claude/commands/"
 mig "$G" >/dev/null; eq "$?" 0 "o próprio repositório global migra"
