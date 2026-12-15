@@ -31,9 +31,9 @@ cd ~/agentes-pipeline
 
 # 2. Rode o instalador da sua plataforma. Ele pergunta quais IAs você usa
 #    nesta máquina, linka o repo em ~/agentes-pipeline (se você clonou em
-#    outro lugar), linka o skill de instalação em
-#    ~/.claude/skills/init-project, e deixa pronto o plugin
-#    Superpowers-Antigravity (só se você selecionar Antigravity).
+#    outro lugar), instala os comandos e skills globais de cada IA e deixa
+#    pronto o plugin Superpowers-Antigravity (só se você selecionar
+#    Antigravity).
 ./install.sh          # Mac/Linux
 .\install.ps1          # Windows (PowerShell)
 
@@ -41,29 +41,24 @@ cd ~/agentes-pipeline
 #    não dá pra automatizar isso via shell)
 /plugin install superpowers@claude-plugins-official
 
-# 4. Dentro do projeto onde você quer os agentes, rode /init-project
+# 4. Abra qualquer projeto e use. Não há nada a instalar nele.
 cd /caminho/do/seu/projeto
-/init-project
+/orquestrador quero adicionar autenticação JWT ao projeto
 ```
 
 > Se `.\install.ps1` falhar com erro de política de execução, rode
 > `powershell -ExecutionPolicy Bypass -File .\install.ps1` em vez disso.
 
-Pronto — o projeto agora tem `./.agents/` (as 21 personas, oculta — o
-instalador acrescenta uma entrada `.agents/` no `.gitignore` do projeto se já
-existir um; projetos que já tinham a antiga `./agentes/` visível são migrados
-automaticamente na próxima vez que `/init-project` rodar),
-`./.claude/commands/orquestrador*.md` e `./.claude/skills/coding-standards/`
-(convenção de código sempre em inglês, ativa em qualquer sessão do Claude Code
-neste projeto — com ou sem o pipeline rodando). Para usar:
+Pronto. As personas, os fluxos, os scripts e os comandos existem **uma vez só
+na máquina** e valem em qualquer pasta. No projeto fica apenas o que é dele,
+em `./.agents/`, criada na primeira vez que for preciso e mantida fora do git
+por `.git/info/exclude` — nenhum arquivo versionado do projeto é alterado.
+Veja [O que é global e o que fica no projeto](#o-que-é-global-e-o-que-fica-no-projeto).
 
-```
-/orquestrador quero adicionar autenticação JWT ao projeto
-```
+Tem projetos com a instalação antiga (cópias dentro de cada um)? Rode
+`/init-project` neles uma vez: [Migrando a instalação
+antiga](#migrando-a-instalação-antiga).
 
-Quer usar num segundo projeto? Repita só o passo 4 — os passos 1-3 são
-únicos por máquina. Para atualizar o pipeline depois de um `git pull` num
-projeto já instalado, veja [Atualizando o pipeline](#atualizando-o-pipeline).
 Já rodou o instalador antes e só quer confirmar que os links continuam
 corretos? Rode `./install.sh` ou `.\install.ps1` de novo — é seguro, não
 duplica nada, só reporta o que já está certo. Se você mover a pasta do
@@ -81,9 +76,8 @@ de novo passando `--target`/`-Target` pra cada perfil adicional:
 .\install.ps1 -Target ~/.claude-work           # Windows (PowerShell)
 ```
 
-Usa Antigravity/Gemini CLI em vez de Claude Code? Veja
-[Pré-requisitos por ferramenta](#pré-requisitos-por-ferramenta) e
-[Como instalar num projeto](#como-instalar-num-projeto) abaixo.
+Usa Antigravity/Gemini CLI em vez de Claude Code? Veja também
+[Pré-requisitos por ferramenta](#pré-requisitos-por-ferramenta) abaixo.
 
 ### Quais IAs você usa (`--ai`)
 
@@ -127,9 +121,9 @@ AVISO: stdin não é um terminal — usando seleção de IAs: claude (mude com -
 ```
 
 Essa seleção decide o que o instalador faz por conta própria (o plugin
-Superpowers-Antigravity só é clonado se `antigravity` estiver selecionado) e o
-que o `/init-project` materializa dentro de cada projeto. O conjunto base de
-personas e comandos é instalado sempre, para qualquer seleção. Detalhes de
+Superpowers-Antigravity só é clonado se `antigravity` estiver selecionado) e em
+quais IAs os comandos e skills globais são instalados. Os do Claude entram
+sempre. Detalhes de
 cada adapter na seção [IAs suportadas](#ias-suportadas) abaixo.
 
 ## IAs suportadas
@@ -137,27 +131,29 @@ cada adapter na seção [IAs suportadas](#ias-suportadas) abaixo.
 O instalador oferece 4 IAs para seleção (ver [Quais IAs você usa
 (`--ai`)](#quais-ias-você-usa---ai) acima). `claude` está sempre incluído;
 `antigravity`, `codex` e `cursor` são opcionais. Quando uma IA está
-selecionada, `/init-project` materializa os adapters correspondentes dentro
-do projeto:
+selecionada, o instalador deixa os comandos e skills dela na pasta **global** da
+engine:
 
-| IA | Materializa | Onde |
-|----|--------------|------|
-| Claude | `.agents/` (30 arquivos: 21 personas + `PIPELINE.md` + 8 documentos sob demanda — `MODELOS.md`, `TIME-DESIGN-FLOW.md`, `PLAN-FLOW.md`, `REFINAMENTO-FLOW.md`, `QUADRO.md`, `AUTONOMO.md`, `APRENDIZADOS.md`, `TEMPLATES.md` — e os scripts em `.agents/scripts/`) + `.claude/commands/` (comandos `orquestrador*`, `time-design`) + `.claude/skills/coding-standards/` | Raiz do projeto |
-| Antigravity / Gemini CLI | Cópia de `gemini/skills/` | `.agents/skills/` |
-| Codex CLI (OpenAI) | Bloco delimitado (aplicado via `scripts/agents-md-block.sh`, determinístico) a partir de `codex/AGENTS-block.md` + cópia de `codex/skills/` | Bloco em `AGENTS.md` da raiz do projeto + `.codex/skills/` |
-| Cursor | Cópia de `cursor/skills/` + regra `cursor/rules/coding-standards.mdc` (`alwaysApply: true`) | `.cursor/skills/` + `.cursor/rules/` |
+| IA | O que é instalado | Onde (na máquina) |
+|----|-------------------|-------------------|
+| Claude | Um comando por arquivo de `commands/` + skills `init-project` e `coding-standards` | `<perfil>/commands/`, `<perfil>/skills/` |
+| Antigravity / Gemini CLI | Uma skill por pasta de `gemini/skills/` | `~/.gemini/config/skills/` |
+| Codex CLI (OpenAI) | Uma skill por pasta de `codex/skills/` + bloco delimitado de `codex/AGENTS-block.md` (via `scripts/agents-md-block.sh`) | `~/.codex/skills/`, `~/.codex/AGENTS.md` |
+| Cursor | Uma skill por pasta de `cursor/skills/` | `~/.cursor/skills/` |
 
-Claude não muda de comportamento com a seleção — é a linha de base, sempre
-instalada. Antigravity, Codex e Cursor recebem cada um sua própria cópia dos
-skills no formato que a engine espera (`SKILL.md` com frontmatter, mais
-`agents/openai.yaml` no caso do Codex).
+Skills são links para este repositório. Comandos do Claude são links de
+arquivo; onde o Windows não permite criá-los (sem modo desenvolvedor), o
+instalador grava uma **ponte**: um arquivo pequeno que manda ler o comando
+real. A ponte não envelhece; só é preciso rodar o instalador de novo quando
+nasce um comando ou skill — `/orquestrador-atualizar` avisa. Um comando ou
+skill **seu** com o mesmo nome nunca é sobrescrito.
 
 **`coding-standards` em toda engine:** a regra de código sempre em inglês é
 a única coisa sempre ativa (não depende de gatilho, diferente do pipeline).
-Claude recebe `.claude/skills/coding-standards/`; Antigravity,
-`gemini/skills/coding-standards/`; Codex, uma seção própria no bloco do
-`AGENTS.md`; Cursor, `.cursor/rules/coding-standards.mdc` com
-`alwaysApply: true`. `tests/engine-parity.test.sh` garante que o texto da
+Ela vale em **todo projeto** aberto nesta máquina: Claude e Antigravity a
+recebem como skill global; Codex, como seção do bloco no `AGENTS.md` global.
+O Cursor não tem regra global em arquivo: rode `/init-project --ai cursor`
+no projeto em que quiser `.cursor/rules/coding-standards.mdc`. `tests/engine-parity.test.sh` garante que o texto da
 regra é o mesmo nas quatro.
 
 > ⚠️ **Codex e `~/.codex/config.toml`:** o próprio Codex CLI grava
@@ -168,14 +164,14 @@ regra é o mesmo nas quatro.
 > toca esse arquivo.
 
 **Cobertura de comandos:** Codex e Cursor têm uma skill para cada comando do
-lado Claude — `orquestrador`, `init-project`, `orquestrador-fix`,
+lado Claude — `orquestrador`, `init-project`, `orquestrador-atualizar`, `orquestrador-fix`,
 `orquestrador-init`, `orquestrador-plan`, `orquestrador-pr`,
 `orquestrador-quadro`, `orquestrador-refinamento`, `orquestrador-refinar`, `orquestrador-status`,
 `orquestrador-team` e `time-design` —, todas só por
 invocação explícita (`$<nome>` no Codex, `/<nome>` no Cursor). Exceto
 `orquestrador` e `init-project` (escritas à mão), elas são dispatchers finos
 gerados por `scripts/gen-command-dispatchers.sh` a partir de `commands/*.md`:
-leem o `.claude/commands/<nome>.md` instalado no projeto e seguem. Depois de
+leem `~/agentes-pipeline/commands/<nome>.md` e seguem. Depois de
 criar ou renomear um comando, rode
 `bash scripts/gen-command-dispatchers.sh generate` (o teste
 `scripts/gen-command-dispatchers.test.sh` falha se esquecer).
@@ -191,7 +187,7 @@ agentes-pipeline/
 ├── install.ps1             ← instalador de máquina (Windows)
 ├── install.test.sh         ← teste automatizado de install.sh
 │
-├── agentes/                ← templates instalados em projetos (formato Claude)
+├── agentes/                ← personas e fluxos, lidos daqui por todos os projetos
 │   ├── ANALISTA.md
 │   ├── ANTECIPADOR.md      ← pre-mortem do plano (Time de Refinamento)
 │   ├── ARQUITETO.md
@@ -203,8 +199,9 @@ agentes-pipeline/
 │   ├── REFINADOR.md        ← fecha o Time de Refinamento
 │   ├── MODELOS.md, TIME-DESIGN-FLOW.md, PLAN-FLOW.md,
 │   │   REFINAMENTO-FLOW.md, QUADRO.md, AUTONOMO.md,
-│   │   APRENDIZADOS.md, TEMPLATES.md   ← documentos lidos só sob demanda
-│   ├── scripts/            ← detect-projects.sh, pipeline-status.sh,
+│   │   APRENDIZADOS.md, TEMPLATES.md, LOCAL.md   ← documentos lidos só sob demanda
+│   ├── scripts/            ← agent-local.sh (o que o projeto customiza),
+│   │                         detect-projects.sh, pipeline-status.sh,
 │   │                         review-input.sh, design-snapshot.mjs,
 │   │                         board.sh (quadro), render-refinement.mjs +
 │   │                         refinement-template.html (documento fixo)
@@ -214,24 +211,27 @@ agentes-pipeline/
 │   ├── SEGURANCA.md
 │   └── TL.md
 │
-├── claude/                 ← skill pessoal do Claude Code (não instalado em projetos)
+├── commands/               ← comandos do Claude Code (globais)
+├── claude/                 ← skill pessoal do Claude Code
 │   └── skills/
-│       └── init-project/SKILL.md   ← linkar em ~/.claude/skills/init-project
+│       └── init-project/SKILL.md   ← migra projetos com a instalação antiga
 │
-├── skills/                 ← template instalado em projetos (formato Claude)
-│   └── coding-standards/SKILL.md   ← copiado para ./.claude/skills/ pelo /init-project
+├── skills/                 ← skill global do Claude Code
+│   └── coding-standards/SKILL.md
 │
 ├── codex/                  ← adapter Codex: AGENTS-block.md + skills/ (dispatchers)
 ├── cursor/                 ← adapter Cursor: skills/ (dispatchers) + rules/coding-standards.mdc
 ├── scripts/                ← read-ai-targets.sh, agents-md-block.sh,
-│                             init-manifest-diff.sh, gen-command-dispatchers.sh
+│                             gen-command-dispatchers.sh, gen-claude-bridges.sh,
+│                             update-global.sh, migrate-project.sh,
+│                             rewrite-pipeline-paths.sh
 │
 ├── tests/                  ← suítes *.test.sh + run-all.sh (roda todas)
 ├── .github/workflows/      ← CI: tests/run-all.sh (Linux/macOS) e install.test.ps1 (Windows)
 │
 └── gemini/                 ← formato Antigravity / Gemini CLI
     ├── README.md           ← instruções específicas do Antigravity (árvore completa)
-    └── skills/             ← 35 skills: pipeline, comandos auxiliares,
+    └── skills/             ← 36 skills: pipeline, comandos auxiliares,
                               Time de Design e continuidade
 ```
 
@@ -239,14 +239,6 @@ agentes-pipeline/
 
 ```bash
 bash tests/run-all.sh      # roda todos os *.test.sh do repo; -v mostra a saída de cada um
-```
-
-Algumas suítes (ex.: `tests/time-design.test.sh`) conferem as cópias
-**instaladas** em `./.agents/` (ignorada pelo git). Numa cópia limpa do repo,
-materialize-as antes, do mesmo jeito que o CI faz:
-
-```bash
-bash scripts/init-manifest-diff.sh install "$PWD" "$PWD/agentes" "$PWD/commands" "$PWD/skills"
 ```
 
 ## Pré-requisitos por ferramenta
@@ -297,37 +289,44 @@ O Superpowers habilita:
 
 ---
 
-## Como instalar num projeto
+## O que é global e o que fica no projeto
 
-### Para Claude / Claude Code
+| | Onde vive | Exemplos |
+|-|-----------|----------|
+| Pipeline | `~/agentes-pipeline/` (uma vez na máquina) | personas, fluxos, scripts, comandos |
+| Dados do projeto | `./.agents/` (ou `./.agents-shared/`, se você compartilhar o quadro) | `CONTEXTO.md`, `TEAM.md`, quadro, planos, estado, histórico, design system |
 
-> Pressupõe o skill já linkado em `~/.claude/skills/init-project` — se for a
-> primeira vez nesta máquina, veja [Setup — usuário novo](#setup--usuário-novo-claude-code) primeiro.
+### Customizar um agente num projeto só
+
+- **Ajuste (o normal):** `.agents/ajustes/TL.md`. Você escreve só as regras
+  daquele projeto; o agente lê a persona global e depois o ajuste, que
+  prevalece. Os aprendizados locais também ficam aqui. Nunca fica
+  desatualizado.
+- **Cópia inteira (exceção):** `.agents/TL.md`, registrada, no lugar da
+  global. Para uma persona realmente diferente. Quando a global muda, o
+  Orquestrador avisa numa linha — "O agente local TL está desatualizado. Rode
+  `/orquestrador-atualizar TL`…" — e segue a tarefa sem parar.
 
 ```bash
-# Via skill (recomendado):
-/init-project
-
-# Para atualizar um projeto já instalado, sem perder customizações locais:
-/init-project --update
+A=~/agentes-pipeline/agentes/scripts/agent-local.sh   # rode na raiz do projeto
+bash $A adjust TL     # cria o ajuste
+bash $A copy TL       # cria a cópia inteira
+bash $A status        # lista o que o projeto customiza
 ```
 
-### Para Antigravity (Gemini CLI)
+### Migrando a instalação antiga
 
-```bash
-# Copiar os skills para a pasta .agents do projeto:
-mkdir -p /caminho/do/projeto/.agents
-cp -R ~/agentes-pipeline/gemini/skills /caminho/do/projeto/.agents/
-
-# Ou como symlink (sempre atualizado):
-ln -s ~/agentes-pipeline/gemini/skills /caminho/do/projeto/.agents/skills
-```
-
-O Antigravity descobre skills automaticamente em `.agents/skills/` na raiz do projeto.
+Projetos que receberam cópias dos templates continuam funcionando como
+estavam. Para passar um deles para a instalação global, rode `/init-project`
+nele (ou `bash ~/agentes-pipeline/scripts/migrate-project.sh . --dry-run`
+para só ver o que seria feito). Cópia igual ao template sai; linhas que o
+projeto acrescentou viram ajuste; cópia alterada fica como cópia inteira. O
+que sai vai para `./.agents-backups/`, dados do projeto não são tocados e
+arquivo versionado no git nunca é alterado sem você autorizar.
 
 ## Como usar (ambas as ferramentas)
 
-Após instalar, acione o Orquestrador com qualquer tarefa de desenvolvimento.
+Em qualquer projeto, acione o Orquestrador com qualquer tarefa de desenvolvimento.
 
 No Claude Code, via comando:
 
@@ -445,7 +444,7 @@ que fazer ao concluir. O agente:
   fechamento pedido na instrução é executado.
 
 O contrato completo e um modelo de instrução para configurar na plataforma
-estão em `.agents/AUTONOMO.md`. O `/orquestrador-refinar` interativo
+estão em `agentes/AUTONOMO.md`. O `/orquestrador-refinar` interativo
 continua existindo, sem mudança. É o primeiro comando autônomo de uma
 série (desenvolvimento até o PR, QA de navegador, análise de erros,
 ideias): o desenho geral está em
@@ -501,8 +500,8 @@ Setup completo numa máquina nova:
 git clone <url-deste-repo> ~/agentes-pipeline
 cd ~/agentes-pipeline
 
-# 2. Rodar o instalador — linka o repo, o skill init-project (Claude) e
-#    deixa pronto o plugin Superpowers-Antigravity (útil se você também
+# 2. Rodar o instalador — linka o repo, instala os comandos e skills globais
+#    das IAs selecionadas e deixa pronto o plugin Superpowers-Antigravity (útil se você também
 #    usar Antigravity/Gemini CLI).
 #    Usa mais de um perfil do Claude Code? Rode de novo com
 #    --target/-Target <pasta-do-perfil> pra cada perfil adicional.
@@ -513,38 +512,28 @@ cd ~/agentes-pipeline
 # 3. Instalar o plugin Superpowers no Claude Code
 /plugin install superpowers@claude-plugins-official
 
-# 4. Instalar os agentes num projeto
-cd /caminho/do/projeto
-/init-project
-
-
 # ── ANTIGRAVITY (GEMINI CLI) ──────────────────────────────
 # 3. Instalar o Antigravity CLI (se ainda não tiver)
 npm install -g @google/antigravity
-
-# 4. Instalar os skills num projeto
-mkdir -p /caminho/do/projeto/.agents
-cp -R ~/agentes-pipeline/gemini/skills /caminho/do/projeto/.agents/
 ```
 
 ## Atualizando o pipeline
 
-Edite os arquivos em `agentes/`, `skills/` ou em `gemini/skills/` e commite.
-Para reinstalar num projeto existente:
-
 ```bash
-# Claude:
-/init-project --update
-
-# Claude, reinstalação completa (sem --update): faz backup integral em
-# ./.agents-backups/<timestamp>/ e sobrescreve só os arquivos de template;
-# dados do projeto em .agents/ (CONTEXTO.md, TEAM.md, PIPELINE-STATE.md,
-# design-system/, planos/, ...) ficam no lugar.
-/init-project
-
-# Antigravity (sobrescreve):
-cp -R ~/agentes-pipeline/gemini/skills /caminho/do/projeto/.agents/
+/orquestrador-atualizar           # traz do GitHub a versão nova da instalação global
+/orquestrador-atualizar TL        # atualiza a cópia local do TL neste projeto
+/orquestrador-atualizar --todas   # atualiza todas as cópias locais deste projeto
 ```
+
+A versão nova vale em todos os projetos na hora. O comando não toca na
+instalação se a pasta tiver mudanças não commitadas ou estiver fora do branch
+padrão — é o caso de quem desenvolve o pipeline na própria pasta instalada,
+onde o que vale é o que estiver no branch aberto. Cópia local é atualizada por
+merge; havendo conflito, ela não é tocada e a versão nova fica ao lado, em
+`.agents/<PERSONA>.md.new`.
+
+Para mudar o pipeline, edite `agentes/`, `commands/`, `skills/` ou
+`gemini/skills/` e commite.
 
 ## Aprendizado por feedback
 
@@ -552,20 +541,15 @@ Durante uma sessão de `/orquestrador`, se o usuário corrigir o comportamento
 de um agente ("sempre faça X", "nunca faça Y"), o Orquestrador identifica
 isso como candidata a regra de aprendizado e, no resumo final, pergunta se
 deve gravar como regra **local** (só este projeto, seção `## Aprendizados`
-em `.agents/<PERSONA>.md`) ou **global** (fica pendente em
+em `.agents/ajustes/<PERSONA>.md`) ou **global** (fica pendente em
 `.agents/.aprendizados-globais-pendentes.md` até ser sincronizada com o
 repo-fonte). Esse mecanismo de detecção/decisão funciona igual nas duas
 ferramentas — Claude Code e Antigravity —, mas o comando `/aprendizados-sync`
 descrito abaixo (o que de fato aplica as pendências globais nas
 personas-fonte) só existe no lado Claude Code, rodando aqui neste repo.
 
-As regras **locais** sobrevivem às atualizações: `/init-project --update`
-aplica a versão nova de cada persona e reinsere a seção `## Aprendizados`
-local (reportado como `LEARNINGS_CARRIED:`); a reinstalação completa as
-devolve a partir do backup, e a cópia das skills do Antigravity preserva as
-de `.agents/skills/<persona>/SKILL.md`. Se a persona tiver outras
-customizações locais além dos aprendizados, ela continua em conflito, mas o
-`.new` gerado já vem com as regras locais.
+As regras **locais** vivem fora da persona, então nenhuma atualização as
+toca.
 
 Também vale notar: os loops de retrabalho (QA/Revisor reprova → volta pro
 Dev) têm um teto de 2 voltas por fase — se a 2ª tentativa também falhar, o

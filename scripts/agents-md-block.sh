@@ -5,7 +5,7 @@
 # Existe como script (e não como prosa dentro do SKILL.md) porque AGENTS.md é
 # arquivo VERSIONADO do projeto-alvo: preservação byte a byte fora dos
 # marcadores e recusa em entradas ambíguas precisam ser testáveis, não
-# interpretadas. Mesmo motivo de init-manifest-diff.sh existir.
+# interpretadas.
 #
 # Uso:
 #   agents-md-block.sh apply <agents_md_path> <block_source_path>

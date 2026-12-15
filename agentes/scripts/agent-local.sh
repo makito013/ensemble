@@ -156,6 +156,13 @@ cmd_adjust() {
   echo "AJUSTE=$(project_path "$f")"
 }
 
+# Versions from before the global layout write pipeline files as .agents/...;
+# the migrated copy and the global no longer do, so the base must match them.
+rewrite_old_paths() {
+  local tool="$GLOBAL_ROOT/scripts/rewrite-pipeline-paths.sh"
+  [[ ! -f "$tool" ]] || bash "$tool" "$1"
+}
+
 # 0 = refreshed or already current; 3 = conflict left in <NAME>.md.new
 refresh_one() {
   local name="$1" local_file="$DATA/$1.md" src="$GLOBAL_ROOT/agentes/$1.md" base now tmp crlf=0
@@ -170,7 +177,8 @@ refresh_one() {
   if cmp -s "$tmp/local" "$tmp/global"; then
     cp "$tmp/local" "$tmp/merged"
   elif [[ "$base" == null ]] ||
-    ! git -C "$GLOBAL_ROOT" cat-file -p "$base" >"$tmp/base" 2>/dev/null ||
+    ! git -C "$GLOBAL_ROOT" cat-file -p "$base" 2>/dev/null | tr -d '\r' >"$tmp/base" ||
+    ! rewrite_old_paths "$tmp/base" ||
     ! git merge-file -p "$tmp/local" "$tmp/base" "$tmp/global" >"$tmp/merged" 2>/dev/null; then
     cp "$src" "$local_file.new"
     rm -rf "$tmp"

@@ -10,7 +10,7 @@ para o **Antigravity (Google Gemini CLI)**. É a versão paralela à pasta `agen
 
 ## Estrutura
 
-Cada skill é uma pasta com um único `SKILL.md` (33 no total, contando `coding-standards`, a única sempre ativa):
+Cada skill é uma pasta com um único `SKILL.md` (36 no total, contando `coding-standards`, a única sempre ativa):
 
 ```
 gemini/
@@ -115,38 +115,20 @@ agy plugins list
 
 ---
 
-## Como instalar num projeto novo
+## Como instalar
 
-### Opção 1 — Copiar manualmente
+Rode o instalador do repositório com `antigravity` entre as IAs
+(`./install.sh --ai claude,antigravity` ou `.\install.ps1 -Ai claude,antigravity`).
+Ele liga cada skill desta pasta em `~/.gemini/config/skills/`, a pasta global
+do Antigravity: elas passam a valer em qualquer projeto, sem copiar nada.
 
-```bash
-# Na raiz do projeto destino:
-mkdir -p .agents
-cp -R ~/agentes-pipeline/gemini/skills .agents/
-```
-
-O Antigravity descobre skills automaticamente em `.agents/skills/` na raiz do projeto.
-
-### Opção 2 — Via comando /init-project (lado Claude, se instalado no mesmo repositório)
-
-Se este mesmo repositório também usa o pipeline no formato Claude, rodar
-`/init-project` lá também deixa os skills Gemini disponíveis em
-`.agents/skills/` (ver Opção 1 acima para instalação direta).
-
-### Opção 3 — Symlink (para quem quer sempre a versão mais atual)
-
-```bash
-ln -s ~/agentes-pipeline/gemini/skills .agents/skills
-```
-
-> 💡 Se o projeto já tiver um `.gitignore`, considere adicionar uma
-> entrada `.agents/` nele — a pasta guarda dados/skills locais da
-> ferramenta, não costuma fazer sentido versionar. Diferente do lado
-> Claude (`/init-project`), não há automação aqui: é uma sugestão manual.
+Uma skill de projeto em `.agents/skills/` continua tendo lugar para o que for
+só daquele projeto. Cópias antigas destas skills dentro de um projeto saem com
+`/init-project` (ou `bash ~/agentes-pipeline/scripts/migrate-project.sh .`).
 
 ## Como usar
 
-Após instalar os skills no projeto, acione o Orquestrador com qualquer tarefa:
+Em qualquer projeto, acione o Orquestrador com qualquer tarefa:
 
 ```
 Orquestrador: quero adicionar autenticação JWT ao projeto
@@ -179,12 +161,10 @@ Orquestrador: [F] refatorar o módulo de pagamentos
 | **Formato** | `.md` planos por agente | `SKILL.md` com frontmatter YAML |
 | **Ativação** | Prefixo manual (`Orquestrador: ...`) | Auto-descoberta pelo Antigravity |
 | **Gatilho** | `name:` no frontmatter YAML |
-| **Localização no projeto** | `.agents/` (raiz) | `.agents/skills/` |
+| **Localização** | `~/agentes-pipeline/agentes/` | `~/.gemini/config/skills/` |
 
-> As personas Claude e os skills Gemini/Antigravity compartilham a mesma
-> pasta oculta `.agents/` no projeto instalado — as personas ficam na raiz
-> (`.agents/PIPELINE.md`, `.agents/DEV.md`, etc.) e os skills Gemini em
-> `.agents/skills/`.
+> O projeto guarda só os dados dele em `.agents/` (contexto, quadro, planos,
+> ajustes por agente), os mesmos para as duas ferramentas.
 
 ## Sincronizar em outra máquina
 
@@ -203,9 +183,8 @@ git -C ~/.gemini/config/plugins/superpowers checkout adc31f80fc2252f09b077604a48
 # 3. Clonar este repositório de agentes
 git clone <url-deste-repo> ~/agentes-pipeline
 
-# 4. Instalar os skills num projeto
-mkdir -p /caminho/do/projeto/.agents
-cp -R ~/agentes-pipeline/gemini/skills /caminho/do/projeto/.agents/
+# 4. Instalar as skills globais
+bash ~/agentes-pipeline/install.sh --ai claude,antigravity
 ```
 
-Pronto — abra o `agy` na pasta do projeto e acione o Orquestrador.
+Pronto — abra o `agy` em qualquer projeto e acione o Orquestrador.
