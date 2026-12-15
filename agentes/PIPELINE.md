@@ -45,6 +45,7 @@ Design), `~/agentes-pipeline/agentes/REFINAMENTO-FLOW.md` (Time de Refinamento e
 `/orquestrador-refinar`), `~/agentes-pipeline/agentes/QUADRO.md` (quadro de tarefas),
 `~/agentes-pipeline/agentes/PLAN-FLOW.md` (`/orquestrador-plan`),
 `~/agentes-pipeline/agentes/AUTONOMO.md` (comandos autônomos),
+`~/agentes-pipeline/agentes/LOCAL.md` (ajustes e cópias por projeto),
 `~/agentes-pipeline/agentes/APRENDIZADOS.md` (aprendizado por feedback), `~/agentes-pipeline/agentes/TEMPLATES.md`
 (TEAM.md, CONTEXTO.md, idioma do código) e `~/agentes-pipeline/agentes/MODELOS.md` (modelo de
 cada disparo).

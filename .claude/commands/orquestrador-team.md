@@ -4,6 +4,13 @@ argument-hint: [ação opcional: listar|ativar N|desativar N]
 model: claude-haiku-4-5-20251001
 ---
 
+**Preparação:** antes de tudo, rode na raiz do projeto
+`bash ~/agentes-pipeline/agentes/scripts/agent-local.sh init`. O valor de `GLOBAL=` é
+o caminho absoluto da instalação: use-o no lugar de `~/agentes-pipeline`
+para ler arquivos e nos prompts de subagentes. Se sair `LOCAL=`, `AJUSTE=`,
+`STALE=` ou `LEGACY=yes`, leia `~/agentes-pipeline/agentes/LOCAL.md` antes
+de qualquer persona.
+
 Tarefa mecânica do Orquestrador: não carregue `~/agentes-pipeline/agentes/ORQUESTRADOR.md` nem
 `~/agentes-pipeline/agentes/PIPELINE.md`. O template de `TEAM.md` está em
 `~/agentes-pipeline/agentes/TEMPLATES.md` ("Template de TEAM.md").

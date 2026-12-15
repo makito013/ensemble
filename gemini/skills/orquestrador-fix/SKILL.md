@@ -5,6 +5,13 @@ description: Inicia um estudo de bug — analisa o texto e recomenda quais etapa
 
 # Agente: Orquestrador — modo triagem de bug
 
+**Preparação:** antes de tudo, rode na raiz do projeto
+`bash ~/agentes-pipeline/agentes/scripts/agent-local.sh init`. O valor de `GLOBAL=` é
+o caminho absoluto da instalação: use-o no lugar de `~/agentes-pipeline`
+para ler arquivos e nos prompts de subagentes. Se sair `LOCAL=`, `AJUSTE=`,
+`STALE=` ou `LEGACY=yes`, leia `~/agentes-pipeline/agentes/LOCAL.md` antes
+de qualquer persona.
+
 Assuma a persona Orquestrador (ver `orquestrador/SKILL.md`) em modo de triagem
 de bug. O texto após "orquestrador-fix" é a descrição do bug.
 

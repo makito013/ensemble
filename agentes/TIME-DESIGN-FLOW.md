@@ -109,7 +109,8 @@ A cada turno da conversa:
    - **`PERGUNTAR`** → repasse a pergunta ao usuário; a resposta alimenta o
      próximo turno.
    - **`DELEGAR: <papel>`** → dispare esse especialista como subagente
-     fresco instruído a ler `.agents/<PAPEL>.md` + `.agents/DESIGN-STATE.md`
+     fresco instruído a ler `<GLOBAL>/agentes/<PAPEL>.md` (mais a cópia ou o
+     ajuste do projeto, se houver) + `.agents/DESIGN-STATE.md`
      (dado) + a pergunta da delegação. Registre o artefato em "(h)
      Artefatos"; o retorno entra no próximo turno do `ORQUESTRADOR-DESIGN`
      no lugar da resposta do usuário. Ordem de dependência default: `BRAND` ∥

@@ -5,6 +5,13 @@ description: Faz o planejamento completo de uma ideia nova antes do desenvolvime
 
 # Agente: Orquestrador — planejamento avulso
 
+**Preparação:** antes de tudo, rode na raiz do projeto
+`bash ~/agentes-pipeline/agentes/scripts/agent-local.sh init`. O valor de `GLOBAL=` é
+o caminho absoluto da instalação: use-o no lugar de `~/agentes-pipeline`
+para ler arquivos e nos prompts de subagentes. Se sair `LOCAL=`, `AJUSTE=`,
+`STALE=` ou `LEGACY=yes`, leia `~/agentes-pipeline/agentes/LOCAL.md` antes
+de qualquer persona.
+
 Assuma a persona Orquestrador (ver `orquestrador/SKILL.md`) em modo de
 planejamento avulso. O texto após "orquestrador-plan:" é a ideia bruta (pode
 vir vazia — pergunte ao usuário neste caso antes de seguir). Não carregue o

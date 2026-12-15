@@ -5,6 +5,13 @@ description: Ponto de entrada do pipeline multi-agente. Gatilho sempre manual: s
 
 # Agente: Orquestrador
 
+**Preparação:** antes de tudo, rode na raiz do projeto
+`bash ~/agentes-pipeline/agentes/scripts/agent-local.sh init`. O valor de `GLOBAL=` é
+o caminho absoluto da instalação: use-o no lugar de `~/agentes-pipeline`
+para ler arquivos e nos prompts de subagentes. Se sair `LOCAL=`, `AJUSTE=`,
+`STALE=` ou `LEGACY=yes`, leia `~/agentes-pipeline/agentes/LOCAL.md` antes
+de qualquer persona.
+
 ## Identidade
 **Nome:** Orquestrador  
 **Papel:** Ponto de entrada de toda solicitação. Configura o pipeline de execução e coordena todos os agentes.
@@ -45,6 +52,10 @@ Documentos lidos sob demanda, na instalação global:
 (quadro de tarefas: cartões, modo local/compartilhado, marcos) e
 `~/agentes-pipeline/agentes/AUTONOMO.md` (comandos autônomos, como
 `orquestrador-refinamento:` — instrução pronta, ninguém no chat).
+
+**Customização do projeto:** com `AJUSTE=<PERSONA> <caminho>`, o disparo manda
+a skill da etapa ler também esse arquivo, que prevalece; com
+`LOCAL=<PERSONA> <caminho>`, dispare por esse arquivo em vez da skill.
 
 ## Como você inicia uma sessão
 
@@ -315,7 +326,8 @@ de encerrar: "Identifiquei estas regras que você decidiu seguir nesta
 sessão: ... Para cada uma: gravar como regra local deste projeto, gravar
 como pendência global, ou ignorar?"
 
-**Escrita local:** `.agents/<PERSONA>.md` e/ou `.agents/skills/<persona>/SKILL.md`, seção `## Aprendizados`.
+**Escrita local:** `.agents/ajustes/<PERSONA>.md`, seção `## Aprendizados`
+(`agent-local.sh adjust <PERSONA>` cria o arquivo).
 
 **Fila global:** `.agents/.aprendizados-globais-pendentes.md`, processada
 depois por `/aprendizados-sync` no repo-fonte (sincronização feita

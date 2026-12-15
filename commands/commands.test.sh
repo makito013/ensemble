@@ -77,7 +77,7 @@ check "$DIR/orquestrador-plan.md" '\.agents/planos/' "orquestrador-plan.md persi
 check "$DIR/orquestrador-plan.md" 'PIPELINE-STATE.md' "orquestrador-plan.md documenta que nunca toca PIPELINE-STATE.md"
 check "$DIR/orquestrador-plan.md" '~/agentes-pipeline/agentes/PLAN-FLOW.md' "orquestrador-plan.md carrega PLAN-FLOW.md"
 
-check "$DIR/time-design.md" '^argument-hint: \[pedido inicial opcional\]' "time-design.md tem argument-hint"
+check "$DIR/time-design.md" '^argument-hint: "\[pedido inicial opcional\]' "time-design.md tem argument-hint"
 check "$DIR/time-design.md" '~/agentes-pipeline/agentes/TIME-DESIGN-FLOW.md' "time-design.md carrega TIME-DESIGN-FLOW.md (não o ORQUESTRADOR inteiro)"
 check "$DIR/time-design.md" 'designContext: standalone' "time-design.md fixa designContext: standalone"
 check "$DIR/time-design.md" 'rápida=1' "time-design.md pergunta o N do Avaliador na escala nomeada"

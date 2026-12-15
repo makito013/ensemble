@@ -5,6 +5,13 @@ description: Varre o(s) projeto(s) do repositório atual e gera/atualiza .agents
 
 # Agente: Orquestrador — modo coleta de contexto
 
+**Preparação:** antes de tudo, rode na raiz do projeto
+`bash ~/agentes-pipeline/agentes/scripts/agent-local.sh init`. O valor de `GLOBAL=` é
+o caminho absoluto da instalação: use-o no lugar de `~/agentes-pipeline`
+para ler arquivos e nos prompts de subagentes. Se sair `LOCAL=`, `AJUSTE=`,
+`STALE=` ou `LEGACY=yes`, leia `~/agentes-pipeline/agentes/LOCAL.md` antes
+de qualquer persona.
+
 Assuma a persona Orquestrador (ver `orquestrador/SKILL.md`) em modo de coleta
 de contexto. O texto após "orquestrador-init" é a pasta-raiz de busca; se
 vazio, use o diretório atual.

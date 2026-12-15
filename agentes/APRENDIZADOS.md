@@ -52,13 +52,15 @@ fixa:
 - <data>: <regra em forma imperativa>
 ```
 
-- **Local** (só este projeto): a seção vive em `.agents/<PERSONA>.md`
-  (instalado) e, se existir, `.agents/skills/<persona>/SKILL.md`.
+- **Local** (só este projeto): a seção vive no ajuste do projeto,
+  `.agents/ajustes/<PERSONA>.md` (crie com `agent-local.sh adjust
+  <PERSONA>` se não existir). Nunca edite a persona global a partir de um
+  projeto.
 - **Global** (repo-fonte, vale pra todo projeto futuro): a regra é
   adicionada à mesma seção em `agentes/<PERSONA>.md` (fonte) e em
   `gemini/skills/<persona>/SKILL.md`, via `/aprendizados-sync`, depois de
   aprovada.
-- **Posicionamento** (lado Claude, instalado ou fonte): sempre imediatamente
+- **Posicionamento** (na persona-fonte, lado Claude): sempre imediatamente
   antes do bloco final (`---` + nota de ativação + linha de rodapé de
   modelo `` Modelo: definido pelo Orquestrador (ver `~/agentes-pipeline/agentes/MODELOS.md`). ``)
   — nunca depois desse bloco. Se a seção ainda não existir no arquivo, é
@@ -75,13 +77,5 @@ fixa:
   ## <PERSONA>.md
   - <data> (projeto: <nome-do-projeto>): <regra em forma imperativa>
   ```
-- **Sob `/init-project --update`**: os aprendizados locais passam para a
-  versão nova do template. Se a única mudança local de uma persona é a
-  seção `## Aprendizados`, o `init-manifest-diff.sh` aplica o template novo
-  e reinsere as regras locais (mesma regra de posicionamento acima),
-  reportando `LEARNINGS_CARRIED: .agents/<PERSONA>.md`. Se a persona tiver
-  outras customizações, ela continua `CONFLICT`, mas o `.new` gerado já traz
-  as regras locais. Na reinstalação completa (sem `--update`) as regras são
-  devolvidas a partir do backup (`restore-learnings`), e no adapter
-  Antigravity a cópia de `gemini/skills/` preserva as regras locais de
-  `.agents/skills/<persona>/SKILL.md` (`copy-skills`).
+- **Atualização da instalação global** nunca toca nos ajustes: as regras
+  locais continuam valendo sobre a versão nova da persona.

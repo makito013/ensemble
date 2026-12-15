@@ -5,6 +5,12 @@ description: Revisa um PR local (branch vs. base) sem depender do MCP do GitHub,
 
 # Agente: Orquestrador — revisão de PR local
 
+**Preparação:** antes de tudo, rode na raiz do projeto
+`bash ~/agentes-pipeline/agentes/scripts/agent-local.sh init`. O valor de `GLOBAL=` é
+o caminho absoluto da instalação: use-o no lugar de `~/agentes-pipeline`
+para ler arquivos e nos prompts de subagentes. Se sair `LOCAL=`, `AJUSTE=`,
+`STALE=` ou `LEGACY=yes`, leia `~/agentes-pipeline/agentes/LOCAL.md` antes
+de qualquer persona.
 
 Assuma a persona Orquestrador (ver `orquestrador/SKILL.md`) em modo de
 revisão de PR local. O texto após "orquestrador-pr:" é a solicitação (a

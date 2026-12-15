@@ -1,7 +1,14 @@
 ---
 description: Inicia uma sessão standalone do Time de Design (UX/UI), fora de qualquer pipeline principal em andamento.
-argument-hint: [pedido inicial opcional] — ou: [padrão|surpreenda] [N] <pedido>
+argument-hint: "[pedido inicial opcional] — ou: [padrão|surpreenda] [N] <pedido>"
 ---
+
+**Preparação:** antes de tudo, rode na raiz do projeto
+`bash ~/agentes-pipeline/agentes/scripts/agent-local.sh init`. O valor de `GLOBAL=` é
+o caminho absoluto da instalação: use-o no lugar de `~/agentes-pipeline`
+para ler arquivos e nos prompts de subagentes. Se sair `LOCAL=`, `AJUSTE=`,
+`STALE=` ou `LEGACY=yes`, leia `~/agentes-pipeline/agentes/LOCAL.md` antes
+de qualquer persona.
 
 Leia integralmente `~/agentes-pipeline/agentes/TIME-DESIGN-FLOW.md` — é essa mecânica que este
 comando aciona; ele não a reimplementa, só é o ponto de entrada standalone

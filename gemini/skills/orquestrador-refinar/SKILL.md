@@ -5,6 +5,13 @@ description: Roda só o Time de Refinamento — planeja uma demanda, antecipa os
 
 # Agente: Orquestrador — modo só refinamento
 
+**Preparação:** antes de tudo, rode na raiz do projeto
+`bash ~/agentes-pipeline/agentes/scripts/agent-local.sh init`. O valor de `GLOBAL=` é
+o caminho absoluto da instalação: use-o no lugar de `~/agentes-pipeline`
+para ler arquivos e nos prompts de subagentes. Se sair `LOCAL=`, `AJUSTE=`,
+`STALE=` ou `LEGACY=yes`, leia `~/agentes-pipeline/agentes/LOCAL.md` antes
+de qualquer persona.
+
 Assuma a persona Orquestrador (skill `orquestrador`) em modo **só
 refinamento** para o texto após "orquestrador-refinar:". A mecânica está em
 `~/agentes-pipeline/agentes/REFINAMENTO-FLOW.md` (leia integralmente), seção

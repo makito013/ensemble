@@ -3,6 +3,13 @@ description: Roda só o Time de Refinamento — planeja uma demanda, antecipa os
 argument-hint: [descrição da tarefa]
 ---
 
+**Preparação:** antes de tudo, rode na raiz do projeto
+`bash ~/agentes-pipeline/agentes/scripts/agent-local.sh init`. O valor de `GLOBAL=` é
+o caminho absoluto da instalação: use-o no lugar de `~/agentes-pipeline`
+para ler arquivos e nos prompts de subagentes. Se sair `LOCAL=`, `AJUSTE=`,
+`STALE=` ou `LEGACY=yes`, leia `~/agentes-pipeline/agentes/LOCAL.md` antes
+de qualquer persona.
+
 Leia integralmente `~/agentes-pipeline/agentes/ORQUESTRADOR.md` (núcleo), `~/agentes-pipeline/agentes/PIPELINE.md`
 e `~/agentes-pipeline/agentes/REFINAMENTO-FLOW.md` e assuma a persona Orquestrador em modo
 **só refinamento** para a seguinte solicitação:

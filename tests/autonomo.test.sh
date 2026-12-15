@@ -19,6 +19,8 @@ CMD="$ROOT/commands/orquestrador-refinamento.md"
 GCMD="$G/orquestrador-refinamento/SKILL.md"
 
 # --- common contract ---
+check_absent_text "$AUTO" 'projeto sem `.agents/`' "projeto sem .agents/ é entrada válida"
+check "$AUTO" 'Aviso de agente local desatualizado' "contrato diz onde sai o aviso de cópia desatualizada"
 [[ -f "$AUTO" ]] && pass "agentes/AUTONOMO.md existe" || { bad "agentes/AUTONOMO.md não existe"; exit 1; }
 for s in CONCLUIDO AGUARDANDO_RESPOSTA ENTRADA_INSUFICIENTE PRECISA_DE_HUMANO FALHOU; do
   check "$AUTO" "\`STATUS=$s\`" "contrato define STATUS=$s"

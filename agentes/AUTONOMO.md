@@ -117,6 +117,9 @@ de um resumo de até 200 caracteres:
 | `STATUS=PRECISA_DE_HUMANO` | Teto de rodadas atingido, ou conflito que o agente não deve decidir | Não |
 | `STATUS=FALHOU` | Erro de execução; o resumo diz qual | Não |
 
+Aviso de agente local desatualizado (`STALE=`, ver `LOCAL.md`) é texto livre
+antes dessa linha; não muda o status nem vai para o cartão.
+
 Ex.: `STATUS=AGUARDANDO_RESPOSTA 3 perguntas no card 345; rascunho do refinamento anexado`.
 
 O fechamento da instrução só é executado em `CONCLUIDO`. Em qualquer outro
