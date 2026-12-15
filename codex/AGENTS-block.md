@@ -14,7 +14,7 @@ No Codex, acione por invocação explícita da skill:
 > `$orquestrador quero adicionar login com Google ao projeto`
 
 As skills ficam em `~/.codex/skills/` — `orquestrador`,
-`init-project` e uma por comando auxiliar (`orquestrador-fix`,
+`init-project` e uma por comando auxiliar (`orquestrador-atualizar`, `orquestrador-fix`,
 `orquestrador-init`, `orquestrador-plan`, `orquestrador-pr`,
 `orquestrador-quadro`, `orquestrador-refinamento`, `orquestrador-refinar`, `orquestrador-status`,
 `orquestrador-team`, `time-design`) — e todas declaram

@@ -27,7 +27,7 @@ pipeline; siga o fluxo normal do projeto onde `./.agents/` está instalado.
 | Cursor | `/orquestrador quero adicionar login com Google ao projeto` | Skill de projeto (`.cursor/skills/`) com `disable-model-invocation: true` no frontmatter — aparece na lista `/`, mas só roda quando chamada explicitamente |
 
 O mesmo vale para `init-project`/`$init-project` e para cada comando auxiliar
-(`orquestrador-fix`, `orquestrador-init`, `orquestrador-plan`, `orquestrador-pr`,
+(`orquestrador-atualizar`, `orquestrador-fix`, `orquestrador-init`, `orquestrador-plan`, `orquestrador-pr`,
 `orquestrador-quadro`, `orquestrador-refinamento`, `orquestrador-refinar`, `orquestrador-status`,
 `orquestrador-team`, `time-design`) em cada engine. No
 Codex e no Cursor, as skills desses comandos auxiliares são dispatchers finos
