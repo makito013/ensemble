@@ -266,6 +266,8 @@ if grep -q '^BLOCKED ' "$W/plan"; then
 fi
 count() { grep -c "^$1" "$W/plan" || true; }
 BACKUP=none
+# Explicit because older bash ignores set -e when a { } redirection fails.
+save_failed() { echo "migrate-project: could not write $1; no original was deleted" >&2; exit 1; }
 if [[ "$DRY" -eq 0 ]]; then
   BACKUP=".agents-backups/$(date +%Y%m%d-%H%M%S)"
   n=1; while [[ -e "$BACKUP" ]]; do n=$((n + 1)); BACKUP="${BACKUP%%_*}_$n"; done
@@ -317,12 +319,12 @@ if [[ "$DRY" -eq 0 ]]; then
     if [[ -f "$out" ]]; then
       # Only lines it does not have yet: a run after a failure adds nothing.
       cat "$rules" "$W/adjust/$name.learned" | grep -vxF -f "$out" >"$W/new" || true
-      if [[ -s "$W/new" ]]; then { echo; cat "$W/new"; } >>"$out"; fi
+      if [[ -s "$W/new" ]]; then { echo; cat "$W/new"; } >>"$out" || save_failed "$out"; fi
     else
       { printf '# Ajustes de %s neste projeto\n\n## Regras\n\n' "$name"
         cat "$rules"
         printf '\n## Aprendizados\n'
-        cat "$W/adjust/$name.learned"; } >"$out"
+        cat "$W/adjust/$name.learned"; } >"$out" || save_failed "$out"
     fi
   done
 
@@ -331,7 +333,7 @@ if [[ "$DRY" -eq 0 ]]; then
     awk 'BEGIN { print "{\n  \"version\": 1,\n  \"copies\": {" }
          { v = ($2 == "null") ? "null" : "\"" $2 "\""
            printf "%s    \"%s.md\": { \"base\": %s }", (NR > 1 ? ",\n" : ""), $1, v }
-         END { print "\n  }\n}" }' >"$REG"
+         END { print "\n  }\n}" }' >"$REG" || save_failed "$REG"
   if [[ "$SELF" -eq 0 && -f AGENTS.md ]] && grep -qF '<!-- agentes-pipeline:begin -->' AGENTS.md && ! grep -qx 'STALE_BLOCK AGENTS.md' "$W/plan"; then
     bash "$GLOBAL/scripts/agents-md-block.sh" apply AGENTS.md "$GLOBAL/codex/AGENTS-block.md"
   fi
