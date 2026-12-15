@@ -3,14 +3,14 @@ description: Inicia um estudo de bug — Orquestrador analisa o texto e recomend
 argument-hint: {texto do bug}
 ---
 
-Leia `.agents/ORQUESTRADOR.md` (núcleo) e `.agents/PIPELINE.md` e assuma a
+Leia `~/agentes-pipeline/agentes/ORQUESTRADOR.md` (núcleo) e `~/agentes-pipeline/agentes/PIPELINE.md` e assuma a
 persona Orquestrador em modo de triagem de bug para o seguinte relato:
 
 $ARGUMENTS
 
 Passos:
 1. Se existir `.agents/CONTEXTO.md` neste projeto, leia antes de tudo.
-2. Verifique se há pipeline em aberto (`bash .agents/scripts/pipeline-status.sh`)
+2. Verifique se há pipeline em aberto (`bash ~/agentes-pipeline/agentes/scripts/pipeline-status.sh`)
    e siga o mesmo fluxo de "Como você inicia uma sessão" em
    `ORQUESTRADOR.md`: mostre o resumo e pergunte se continua o que está
    aberto ou arquiva e começa a triagem deste bug — nunca sobrescreva um
@@ -18,7 +18,7 @@ Passos:
 3. Faça uma triagem do texto do bug (uma frase de diagnóstico + qual camada
    provavelmente está envolvida) e proponha um subconjunto de etapas como
    recomendação do passo "Time" do assistente de configuração de
-   `.agents/ORQUESTRADOR.md`, com uma linha de
+   `~/agentes-pipeline/agentes/ORQUESTRADOR.md`, com uma linha de
    justificativa curta para a recomendação (ex: "recomendo Analista, TL, Dev, QA, Revisor porque mexe em lógica compartilhada com o módulo de pagamentos").
    Sugira também o tier (`spike`/`feature`/`critical` — bug em auth,
    pagamento ou dados sensíveis é `critical`) e a escala do Revisor

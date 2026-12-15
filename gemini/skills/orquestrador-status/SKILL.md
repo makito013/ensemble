@@ -8,7 +8,7 @@ description: Mostra o pipeline em aberto (só leitura) — demanda, perfil, tier
 Tarefa só de leitura: não carregue a skill `orquestrador` inteira e não
 altere nenhum arquivo.
 
-1. Rode `bash .agents/scripts/pipeline-status.sh` na raiz do projeto.
+1. Rode `bash ~/agentes-pipeline/agentes/scripts/pipeline-status.sh` na raiz do projeto.
 2. Mostre a saída ao usuário como está, num bloco de código, sem
    reinterpretar.
 3. Conforme o resultado:
@@ -18,8 +18,8 @@ altere nenhum arquivo.
    - Saída 2 (`PIPELINE-STATE.md malformado`) → mostre a mensagem e sugira
      `orquestrador:`, que renomeia o arquivo para
      `.agents/PIPELINE-STATE.md.corrompido-<data>` e recomeça.
-   - Script ausente → instalação antiga: sugira reinstalar com
-     `/init-project --update`.
+   - Script ausente → a instalação global (`~/agentes-pipeline`) não foi
+     feita nesta máquina: diga isso e pare.
 
 ---
 *Modo só leitura do Orquestrador.*

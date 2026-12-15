@@ -19,11 +19,11 @@ check() {
 }
 
 check "$DIR/orquestrador.md" '^argument-hint: \[descrição da tarefa\]' "orquestrador.md tem argument-hint"
-check "$DIR/orquestrador.md" '.agents/ORQUESTRADOR.md' "orquestrador.md referencia ORQUESTRADOR.md"
+check "$DIR/orquestrador.md" '~/agentes-pipeline/agentes/ORQUESTRADOR.md' "orquestrador.md referencia ORQUESTRADOR.md"
 check "$DIR/orquestrador.md" '\$ARGUMENTS' "orquestrador.md injeta \$ARGUMENTS"
 
 check "$DIR/orquestrador-init.md" '^argument-hint: \[pasta opcional\]' "orquestrador-init.md tem argument-hint"
-check "$DIR/orquestrador-init.md" '.agents/scripts/detect-projects.sh' "orquestrador-init.md referencia detect-projects.sh"
+check "$DIR/orquestrador-init.md" '~/agentes-pipeline/agentes/scripts/detect-projects.sh' "orquestrador-init.md referencia detect-projects.sh"
 # -init é mecânico: não carrega o ORQUESTRADOR inteiro; embute as 7 seções e
 # dispara a varredura em haiku.
 check "$DIR/orquestrador-init.md" 'não carregue' "orquestrador-init.md não carrega ORQUESTRADOR.md/PIPELINE.md"
@@ -35,13 +35,13 @@ check "$DIR/orquestrador-fix.md" 'recomendo Analista, TL, Dev, QA, Revisor porqu
 
 check "$DIR/orquestrador-team.md" '^argument-hint: \[ação opcional' "orquestrador-team.md tem argument-hint"
 check "$DIR/orquestrador-team.md" 'TEAM.md' "orquestrador-team.md referencia TEAM.md"
-check "$DIR/orquestrador-team.md" '.agents/TEMPLATES.md' "orquestrador-team.md usa o template de TEMPLATES.md (sem carregar o ORQUESTRADOR)"
+check "$DIR/orquestrador-team.md" '~/agentes-pipeline/agentes/TEMPLATES.md' "orquestrador-team.md usa o template de TEMPLATES.md (sem carregar o ORQUESTRADOR)"
 check "$DIR/orquestrador-team.md" '^model: claude-haiku-4-5' "orquestrador-team.md roda em haiku"
 
 check "$DIR/orquestrador-fix.md" 'pipeline-status.sh' "orquestrador-fix.md checa pipeline em aberto antes"
 check "$DIR/orquestrador-fix.md" 'tier' "orquestrador-fix.md sugere tier"
 
-check "$DIR/orquestrador-status.md" '.agents/scripts/pipeline-status.sh' "orquestrador-status.md roda pipeline-status.sh"
+check "$DIR/orquestrador-status.md" '~/agentes-pipeline/agentes/scripts/pipeline-status.sh' "orquestrador-status.md roda pipeline-status.sh"
 check "$DIR/orquestrador-status.md" '^model: claude-haiku-4-5' "orquestrador-status.md roda em haiku"
 check "$DIR/orquestrador-status.md" 'não altere nenhum arquivo' "orquestrador-status.md é só leitura"
 
@@ -70,15 +70,15 @@ else
 fi
 
 check "$DIR/orquestrador-plan.md" '^argument-hint: \[ideia bruta\]' "orquestrador-plan.md tem argument-hint"
-check "$DIR/orquestrador-plan.md" '.agents/GRILL.md' "orquestrador-plan.md referencia GRILL.md"
+check "$DIR/orquestrador-plan.md" '~/agentes-pipeline/agentes/GRILL.md' "orquestrador-plan.md referencia GRILL.md"
 check "$DIR/orquestrador-plan.md" '\$ARGUMENTS' "orquestrador-plan.md injeta \$ARGUMENTS"
 check "$DIR/orquestrador-plan.md" '\[GRILL\] Pronto' "orquestrador-plan.md aguarda marcador GRILL Pronto"
 check "$DIR/orquestrador-plan.md" '\.agents/planos/' "orquestrador-plan.md persiste em .agents/planos/"
 check "$DIR/orquestrador-plan.md" 'PIPELINE-STATE.md' "orquestrador-plan.md documenta que nunca toca PIPELINE-STATE.md"
-check "$DIR/orquestrador-plan.md" '.agents/PLAN-FLOW.md' "orquestrador-plan.md carrega PLAN-FLOW.md"
+check "$DIR/orquestrador-plan.md" '~/agentes-pipeline/agentes/PLAN-FLOW.md' "orquestrador-plan.md carrega PLAN-FLOW.md"
 
 check "$DIR/time-design.md" '^argument-hint: \[pedido inicial opcional\]' "time-design.md tem argument-hint"
-check "$DIR/time-design.md" '.agents/TIME-DESIGN-FLOW.md' "time-design.md carrega TIME-DESIGN-FLOW.md (não o ORQUESTRADOR inteiro)"
+check "$DIR/time-design.md" '~/agentes-pipeline/agentes/TIME-DESIGN-FLOW.md' "time-design.md carrega TIME-DESIGN-FLOW.md (não o ORQUESTRADOR inteiro)"
 check "$DIR/time-design.md" 'designContext: standalone' "time-design.md fixa designContext: standalone"
 check "$DIR/time-design.md" 'rápida=1' "time-design.md pergunta o N do Avaliador na escala nomeada"
 check "$DIR/time-design.md" '.design-history/' "time-design.md arquiva DESIGN-STATE.md pré-existente"

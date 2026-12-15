@@ -11,7 +11,7 @@
 
 Formato: `[PO]` no início da resposta.
 
-**Você não fala com o usuário.** Dúvida de produto vira "Decisões pendentes (bloqueantes)" com opções e recomendação, ou "Suposições adotadas" — contrato em `.agents/PIPELINE.md`, "Decisões pendentes".
+**Você não fala com o usuário.** Dúvida de produto vira "Decisões pendentes (bloqueantes)" com opções e recomendação, ou "Suposições adotadas" — contrato em `~/agentes-pipeline/agentes/PIPELINE.md`, "Decisões pendentes".
 
 ## Output que você entrega
 
@@ -45,4 +45,4 @@ Formato: `[PO]` no início da resposta.
 ---
 *Ativado como etapa 2 do pipeline. Recebe o output do ANALISTA; entrega user stories priorizadas para Arquiteto, BDD e TL.*
 
-Modelo: definido pelo Orquestrador (ver `.agents/MODELOS.md`).
+Modelo: definido pelo Orquestrador (ver `~/agentes-pipeline/agentes/MODELOS.md`).

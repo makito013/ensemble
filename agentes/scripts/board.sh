@@ -22,7 +22,7 @@
 #   related [--except <id>] <path...>  cards whose "## Onde" mentions one of the paths
 #   share | unshare               move the board to .agents-shared/ or back to .agents/quadro/
 #
-# Autonomous (unattended) runs — see .agents/AUTONOMO.md:
+# Autonomous (unattended) runs — see ~/agentes-pipeline/agentes/AUTONOMO.md:
 #   find-external <ref...>        print the id of the card whose "Externo" field is exactly <ref>
 #   claim <ref> <slug> <title...> atomic find-or-create by external ref; prints "existing <id>" or "new <id>"
 #   run-dir <id>                  create if needed and print the card's own working folder
@@ -551,7 +551,7 @@ navegador) é o documento de refinamento: o quê, onde, por quê e as dúvidas
 respondidas antes do desenvolvimento.
 
 Ver o quadro inteiro, inclusive o que outros devs já subiram em branches
-ainda não mergeadas: `bash .agents/scripts/board.sh list --remote`.
+ainda não mergeadas: `bash ~/agentes-pipeline/agentes/scripts/board.sh list --remote`.
 
 Nada aqui pode conter segredo, token, dado pessoal ou URL interna sensível:
 esta pasta vai para o repositório.

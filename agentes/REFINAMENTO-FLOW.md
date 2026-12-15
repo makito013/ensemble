@@ -2,7 +2,7 @@
 
 Carregado sob demanda: pelo Orquestrador quando alguma etapa de
 planejamento (2-6) está ativa, e pelo `/orquestrador-refinar`. Modelos:
-`.agents/MODELOS.md`. Quadro de tarefas: `.agents/QUADRO.md`.
+`~/agentes-pipeline/agentes/MODELOS.md`. Quadro de tarefas: `~/agentes-pipeline/agentes/QUADRO.md`.
 
 ## O que é e por quê
 
@@ -18,15 +18,15 @@ senha?") acontece antes do código, não na revisão.
 O documento tem duas formas, sempre na pasta do cartão no quadro
 (`<quadro>/tarefas/<id>/`):
 
-- `refinamento.json` — os dados (formato em `.agents/REFINADOR.md`). É o
+- `refinamento.json` — os dados (formato em `~/agentes-pipeline/agentes/REFINADOR.md`). É o
   que se edita.
 - `refinamento.html` — gerado pelo script a partir do JSON e do template
-  fixo `.agents/scripts/refinement-template.html`. Nunca é escrito à mão,
+  fixo `~/agentes-pipeline/agentes/scripts/refinement-template.html`. Nunca é escrito à mão,
   nem por LLM: o layout é sempre o mesmo, só os dados mudam.
 
 ## Sequência
 
-0. **Antecipador** (`.agents/ANTECIPADOR.md`, `model: "opus"`), depois da
+0. **Antecipador** (`~/agentes-pipeline/agentes/ANTECIPADOR.md`, `model: "opus"`), depois da
    última etapa de planejamento ativa. Roda sempre no
    `/orquestrador-refinar`; no `/orquestrador`, em tier `critical` com o
    TL ativo ou quando o usuário pede ("pre-mortem", "antecipar
@@ -38,12 +38,12 @@ O documento tem duas formas, sempre na pasta do cartão no quadro
    contrato de sempre (pergunte, grave em `00-decisoes.md`, redispare).
 1. Depois da última etapa de planejamento ativa (e do Antecipador, se
    rodou), dispare o **Refinador**
-   (`.agents/REFINADOR.md`, `model: "sonnet"`) com os caminhos de sempre
+   (`~/agentes-pipeline/agentes/REFINADOR.md`, `model: "sonnet"`) com os caminhos de sempre
    (demanda, decisões, `01`..`06` e `06b-antecipador` que existirem,
    `CONTEXTO.md`) + o
    caminho de saída `<quadro>/tarefas/<id>/refinamento.json`.
 2. Renderize (determinístico):
-   `node .agents/scripts/render-refinement.mjs <dir>/refinamento.json <dir>/refinamento.html`
+   `node ~/agentes-pipeline/agentes/scripts/render-refinement.mjs <dir>/refinamento.json <dir>/refinamento.html`
    - `0` → pronto para desenvolvimento;
    - `3` → renderizado, com dúvidas bloqueantes sem resposta (o script
      lista quais);
@@ -51,7 +51,7 @@ O documento tem duas formas, sempre na pasta do cartão no quadro
      impressos pelo script; persistindo, escale ao usuário.
    - Sem `node` no ambiente: avise, mantenha o JSON e apresente as dúvidas
      em texto — o gate vale do mesmo jeito.
-3. Rode `bash .agents/scripts/board.sh related --except <id> <caminhos do "where">`.
+3. Rode `bash ~/agentes-pipeline/agentes/scripts/board.sh related --except <id> <caminhos do "where">`.
    `CONFLITO` = outra tarefa em andamento mexe nos mesmos arquivos: entra
    no gate como aviso. Cartões `RELACIONADA` concluídos entram no handoff do
    Dev como contexto (decisões já tomadas naquela área).
@@ -81,7 +81,7 @@ Exceção: tier `spike` com saída `0` pode pular a aprovação final.
 
 ## Depois de aprovado
 
-- `bash .agents/scripts/board.sh attach <id> .agents/.pipeline-run/0[1-6]*.md`
+- `bash ~/agentes-pipeline/agentes/scripts/board.sh attach <id> .agents/.pipeline-run/0[1-6]*.md`
   — o planejamento integral vai para `<dir>/planejamento/`, ao lado do
   documento, para qualquer dev (ou outra máquina) retomar dali.
 - `board.sh set <id> Refinamento refinamento.html` e preencha no
@@ -114,7 +114,7 @@ de consultar o usuário**:
 
 Uma dúvida que chega ao usuário durante o desenvolvimento é uma lacuna do
 refinamento: registre-a como regra de aprendizado candidata (persona:
-`ANTECIPADOR.md`, ver `.agents/APRENDIZADOS.md`) para o pre-mortem cobrir
+`ANTECIPADOR.md`, ver `~/agentes-pipeline/agentes/APRENDIZADOS.md`) para o pre-mortem cobrir
 esse tipo de problema na próxima.
 
 ## /orquestrador-refinar (só refinamento)
@@ -144,7 +144,7 @@ assumir: `board.sh set <id> Responsável <você>`, `Branch <branch atual>` e
 Refinamento sem ninguém no chat: chamado por uma plataforma com a instrução
 pronta. As regras comuns (instrução, não parada, decisão pendente,
 perguntas, linha de status, estado por cartão, retomada, limites) estão em
-`.agents/AUTONOMO.md` — leia-o antes. Aqui só o que é próprio do
+`~/agentes-pipeline/agentes/AUTONOMO.md` — leia-o antes. Aqui só o que é próprio do
 refinamento. Onde esta seção contradiz o resto deste documento (gate,
 aprovação final, assistente), vale esta.
 
@@ -154,7 +154,7 @@ aprovação final, assistente), vale esta.
    `new` → demanda verbatim em `$RUN/00-demanda.md`.
 2. **Tamanho.** Leitura rasa da demanda e do código. O tamanho define as
    etapas; grave-o com a justificativa em `$RUN/00-sessao.md` e no log do
-   cartão. Tier: critério de `.agents/PIPELINE.md`, "Tier da demanda".
+   cartão. Tier: critério de `~/agentes-pipeline/agentes/PIPELINE.md`, "Tier da demanda".
 
    | Tamanho | Exemplo | Etapas |
    |---------|---------|--------|
@@ -171,7 +171,7 @@ aprovação final, assistente), vale esta.
    documento e as pendências seguem "Decisão pendente no modo autônomo".
 4. **Protótipo.** Com interface envolvida e tamanho Padrão ou Grande: um
    protótipo HTML estático, pela mecânica de protótipos de
-   `.agents/PLAN-FLOW.md` (um só, sem variações), gravado na pasta do
+   `~/agentes-pipeline/agentes/PLAN-FLOW.md` (um só, sem variações), gravado na pasta do
    cartão. O Time de Design só entra se a instrução pedir.
 5. **Refinador e render.** `refinamento.json` na pasta do cartão e
    `render-refinement.mjs`, como na "Sequência". O Refinador recebe também

@@ -66,9 +66,9 @@ else
 fi
 
 # --- wiring into the always-loaded docs ---
-check "$A/ORQUESTRADOR.md" '.agents/AUTONOMO.md' "núcleo diz quando ler AUTONOMO.md"
-check "$A/PIPELINE.md" '.agents/AUTONOMO.md' "PIPELINE.md lista AUTONOMO.md como sob demanda"
-check "$G/orquestrador/SKILL.md" '.agents/AUTONOMO.md' "gemini orquestrador aponta AUTONOMO.md"
+check "$A/ORQUESTRADOR.md" '~/agentes-pipeline/agentes/AUTONOMO.md' "núcleo diz quando ler AUTONOMO.md"
+check "$A/PIPELINE.md" '~/agentes-pipeline/agentes/AUTONOMO.md' "PIPELINE.md lista AUTONOMO.md como sob demanda"
+check "$G/orquestrador/SKILL.md" '~/agentes-pipeline/agentes/AUTONOMO.md' "gemini orquestrador aponta AUTONOMO.md"
 
 # --- autonomous refinement flow ---
 grep -qxF -- '## Modo autônomo (/orquestrador-refinamento)' "$FLOW" && pass "fluxo tem a seção do modo autônomo" || bad "fluxo sem a seção do modo autônomo"
@@ -85,15 +85,15 @@ check "$FLOW" 'nenhuma provisória ganhou `answer`' "orquestrador confere o JSON
 check "$FLOW" 'entrega.md' "entrega grava a descrição entregue"
 check "$FLOW" 'Fechamento feito' "entrega registra o fechamento"
 check "$FLOW" 'Não registre uma terceira' "terceira rodada vira PRECISA_DE_HUMANO"
-check "$FLOW" '.agents/PLAN-FLOW.md' "protótipo reaproveita a mecânica do plan"
+check "$FLOW" '~/agentes-pipeline/agentes/PLAN-FLOW.md' "protótipo reaproveita a mecânica do plan"
 
 # --- command, mirror and engine adapters ---
 [[ -f "$CMD" ]] && pass "commands/orquestrador-refinamento.md existe" || bad "comando não existe"
 cmp -s "$CMD" "$ROOT/.claude/commands/orquestrador-refinamento.md" && pass "espelho em .claude/commands idêntico" || bad "espelho em .claude/commands diverge"
 for f in "$CMD" "$GCMD"; do
   n="${f#"$ROOT"/}"
-  check "$f" '.agents/AUTONOMO.md' "$n: manda ler AUTONOMO.md"
-  check "$f" '.agents/REFINAMENTO-FLOW.md' "$n: manda ler REFINAMENTO-FLOW.md"
+  check "$f" '~/agentes-pipeline/agentes/AUTONOMO.md' "$n: manda ler AUTONOMO.md"
+  check "$f" '~/agentes-pipeline/agentes/REFINAMENTO-FLOW.md' "$n: manda ler REFINAMENTO-FLOW.md"
   check "$f" 'Não rode o assistente de configuração' "$n: sem assistente"
   check "$f" 'board.sh run-dir' "$n: estado na pasta do cartão"
   check "$f" 'board.sh claim' "$n: cartão achado ou criado de forma atômica"

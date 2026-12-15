@@ -4,10 +4,10 @@ argument-hint: (sem argumentos)
 model: claude-haiku-4-5-20251001
 ---
 
-Tarefa só de leitura: não carregue `.agents/ORQUESTRADOR.md` nem
-`.agents/PIPELINE.md` e não altere nenhum arquivo.
+Tarefa só de leitura: não carregue `~/agentes-pipeline/agentes/ORQUESTRADOR.md` nem
+`~/agentes-pipeline/agentes/PIPELINE.md` e não altere nenhum arquivo.
 
-1. Rode `bash .agents/scripts/pipeline-status.sh` na raiz do projeto.
+1. Rode `bash ~/agentes-pipeline/agentes/scripts/pipeline-status.sh` na raiz do projeto.
 2. Mostre a saída ao usuário como está, num bloco de código, sem reinterpretar.
 3. Conforme o resultado:
    - `nenhum pipeline em aberto` → diga isso numa linha.
@@ -16,4 +16,5 @@ Tarefa só de leitura: não carregue `.agents/ORQUESTRADOR.md` nem
    - Saída 2 (`PIPELINE-STATE.md malformado`) → mostre a mensagem e sugira
      `/orquestrador`, que renomeia o arquivo para
      `.agents/PIPELINE-STATE.md.corrompido-<data>` e recomeça.
-   - Script ausente → instalação antiga: sugira `/init-project --update`.
+   - Script ausente → a instalação global (`~/agentes-pipeline`) não foi
+     feita nesta máquina: diga isso e pare.

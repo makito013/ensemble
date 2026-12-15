@@ -16,8 +16,8 @@ fila é rascunho: nada entra numa persona sem a decisão abaixo.
   `- <data> (persona: <PERSONA.md>): <regra em forma imperativa> — gatilho: <o que a motivou>`.
   No resumo final, leia a fila, decida regra a regra como abaixo e remova
   da fila o que foi decidido (gravado ou ignorado).
-- **Comando autônomo** (`.agents/AUTONOMO.md`): `bash
-  .agents/scripts/board.sh learn <id> <PERSONA.md> <regra>` grava na pasta
+- **Comando autônomo** (`~/agentes-pipeline/agentes/AUTONOMO.md`): `bash
+  ~/agentes-pipeline/agentes/scripts/board.sh learn <id> <PERSONA.md> <regra>` grava na pasta
   do cartão — execuções paralelas não dividem arquivo. Nunca vira pergunta
   no canal. `board.sh learnings` lista todas; na próxima sessão interativa
   em que houver decisão de aprendizado, inclua essas candidatas na lista.
@@ -60,7 +60,7 @@ fixa:
   aprovada.
 - **Posicionamento** (lado Claude, instalado ou fonte): sempre imediatamente
   antes do bloco final (`---` + nota de ativação + linha de rodapé de
-  modelo `` Modelo: definido pelo Orquestrador (ver `.agents/MODELOS.md`). ``)
+  modelo `` Modelo: definido pelo Orquestrador (ver `~/agentes-pipeline/agentes/MODELOS.md`). ``)
   — nunca depois desse bloco. Se a seção ainda não existir no arquivo, é
   criada nesse ponto; se já existir, a regra nova é só mais um bullet. No
   lado Gemini (`SKILL.md`), que não tem a linha de rodapé de modelo, a

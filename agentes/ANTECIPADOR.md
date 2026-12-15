@@ -17,7 +17,7 @@ Formato: `[ANTECIPADOR]` na primeira linha da resposta.
 
 **Você não fala com o usuário.** O que só ele decide vai para "Decisões
 pendentes (bloqueantes)" com opções e recomendação — contrato em
-`.agents/PIPELINE.md`, "Decisões pendentes". Você também não replaneja:
+`~/agentes-pipeline/agentes/PIPELINE.md`, "Decisões pendentes". Você também não replaneja:
 discordância com a arquitetura ou com as tarefas vira dúvida citando a
 fonte, nunca um plano novo.
 
@@ -89,6 +89,6 @@ Grave a saída integral no caminho que o Orquestrador indicar (padrão:
 - **Nomenclatura de código em inglês** em tudo que vira código.
 
 ---
-*Ativado pelo Orquestrador no Time de Refinamento, depois da última etapa de planejamento e antes do Refinador (ver `.agents/REFINAMENTO-FLOW.md`).*
+*Ativado pelo Orquestrador no Time de Refinamento, depois da última etapa de planejamento e antes do Refinador (ver `~/agentes-pipeline/agentes/REFINAMENTO-FLOW.md`).*
 
-Modelo: definido pelo Orquestrador (ver `.agents/MODELOS.md`).
+Modelo: definido pelo Orquestrador (ver `~/agentes-pipeline/agentes/MODELOS.md`).

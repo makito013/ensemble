@@ -10,7 +10,7 @@ de bug. O texto após "orquestrador-fix" é a descrição do bug.
 
 Passos:
 1. Se existir `.agents/CONTEXTO.md` neste projeto, leia antes de tudo.
-2. Verifique se há pipeline em aberto (`bash .agents/scripts/pipeline-status.sh`)
+2. Verifique se há pipeline em aberto (`bash ~/agentes-pipeline/agentes/scripts/pipeline-status.sh`)
    e siga o mesmo fluxo de início de sessão da skill `orquestrador`:
    continuar o que está aberto ou arquivar — nunca sobrescreva um
    `PIPELINE-STATE.md` aberto sem perguntar.

@@ -2,7 +2,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 fail=0
-RODAPE='Modelo: definido pelo Orquestrador (ver `.agents/MODELOS.md`).'
+RODAPE='Modelo: definido pelo Orquestrador (ver `~/agentes-pipeline/agentes/MODELOS.md`).'
 PERSONAS=(ORQUESTRADOR-DESIGN AVALIADOR UX DEV-DESIGN COPYWRITER ACESSIBILIDADE BRAND DESAFIANTE)
 
 # Hermético: instala o template num projeto temporário (mesma cópia do passo 4

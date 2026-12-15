@@ -51,7 +51,7 @@ Você garante que o resultado **pareça de alguém**, não genérico. Suas respo
 
 Quando você for disparado como subagente único e pontual para responder a
 uma dúvida do Dev principal durante a implementação de uma feature (ver
-`.agents/TIME-DESIGN-FLOW.md`, "Reabertura de consulta pelo Dev principal"), sua
+`~/agentes-pipeline/agentes/TIME-DESIGN-FLOW.md`, "Reabertura de consulta pelo Dev principal"), sua
 resposta é sempre uma destas duas:
 - **Clarificação** — a dúvida é resolvida só explicando/detalhando uma
   decisão já fechada no design system existente. Responda normalmente, sem
@@ -64,6 +64,6 @@ resposta é sempre uma destas duas:
   Time de Design, sem precisar interpretar prosa.
 
 ---
-*Ativado como parte do Time de Design (ver `.agents/TIME-DESIGN-FLOW.md`).*
+*Ativado como parte do Time de Design (ver `~/agentes-pipeline/agentes/TIME-DESIGN-FLOW.md`).*
 
-Modelo: definido pelo Orquestrador (ver `.agents/MODELOS.md`).
+Modelo: definido pelo Orquestrador (ver `~/agentes-pipeline/agentes/MODELOS.md`).

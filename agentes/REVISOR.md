@@ -117,7 +117,7 @@ defeito e nenhuma ressalva relevante.
 ## Modos de disparo: completo, lente, verificador e verificação
 
 O Orquestrador diz, no disparo, em qual modo você roda (escala em
-`.agents/PIPELINE.md`, "Escala do Revisor"). Sem modo informado (ou N=1,
+`~/agentes-pipeline/agentes/PIPELINE.md`, "Escala do Revisor"). Sem modo informado (ou N=1,
 N≤0, não-numérico), rode o **modo completo**. Em todos os modos você recebe
 por caminho: a demanda, os critérios de aceitação do Analista, o pré-passo
 `09-review-input*/` (`diff.patch`, `diffstat.txt`, `verificacao.txt`), o
@@ -214,4 +214,4 @@ crítico com evidência. Saída: o relatório canônico (primeira linha
 ---
 *Ativado como etapa 9 do pipeline (recomendado). Se reprovar, Orquestrador apresenta o relatório ao usuário e pergunta se reprocessa.*
 
-Modelo: definido pelo Orquestrador (ver `.agents/MODELOS.md`).
+Modelo: definido pelo Orquestrador (ver `~/agentes-pipeline/agentes/MODELOS.md`).

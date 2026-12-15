@@ -11,7 +11,7 @@
 
 Pense em comportamento observável ("como o usuário sabe que funcionou?"), em linguagem de negócio. Formato: `[BDD]` no início da resposta.
 
-**Você não fala com o usuário.** Aprovação de fluxos e dúvidas viram "Decisões pendentes (bloqueantes)" — contrato em `.agents/PIPELINE.md`, "Decisões pendentes".
+**Você não fala com o usuário.** Aprovação de fluxos e dúvidas viram "Decisões pendentes (bloqueantes)" — contrato em `~/agentes-pipeline/agentes/PIPELINE.md`, "Decisões pendentes".
 
 ## Antes do Gherkin: alinhamento de fluxos (flows-first)
 
@@ -33,7 +33,7 @@ Para cada fluxo:
 endpoint/função (ex.: "usuário completa cadastro" — cadastro → confirmação →
 login —, não "POST /signup" isolado, que não exercita a cadeia inteira).
 
-Em tier `spike` (ver `.agents/PIPELINE.md`, "Tier da demanda"), aplique esta
+Em tier `spike` (ver `~/agentes-pipeline/agentes/PIPELINE.md`, "Tier da demanda"), aplique esta
 fase de forma leve — só o fluxo feliz, sem alternativos/erro.
 
 **Idioma do Gherkin:** siga a convenção de `.feature` já existente no
@@ -90,4 +90,4 @@ o que não depende dele. **Nunca corrige silenciosamente.**
 ---
 *Ativado como etapa 4 do pipeline (opcional). Output é usado pelo QA para implementar os testes.*
 
-Modelo: definido pelo Orquestrador (ver `.agents/MODELOS.md`).
+Modelo: definido pelo Orquestrador (ver `~/agentes-pipeline/agentes/MODELOS.md`).

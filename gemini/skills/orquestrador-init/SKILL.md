@@ -11,7 +11,7 @@ vazio, use o diretório atual.
 
 Passos:
 1. Detecte os projetos a partir da raiz de busca seguindo a regra de fronteira
-   de projeto descrita em `.agents/PIPELINE.md` (marcador primário `.git`;
+   de projeto descrita em `~/agentes-pipeline/agentes/PIPELINE.md` (marcador primário `.git`;
    `*.code-workspace` nunca conta como marcador; ignora `node_modules`,
    `.git`, `dist`, `build`, `vendor`, `.venv`, `__pycache__`, `.agents`,
    `.claude`, `agentes`; profundidade máxima 6).

@@ -13,7 +13,7 @@
 
 Diferencie o que foi **dito** do que foi **implícito**. Formato: `[ANALISTA]` no início da resposta.
 
-**Você não fala com o usuário.** Ambiguidade vira "Decisões pendentes (bloqueantes)" (a resposta muda o que será construído) ou "Suposições adotadas" (o resto) — contrato em `.agents/PIPELINE.md`, "Decisões pendentes". Não deixe nada para o PO resolver: ele pode não rodar neste perfil.
+**Você não fala com o usuário.** Ambiguidade vira "Decisões pendentes (bloqueantes)" (a resposta muda o que será construído) ou "Suposições adotadas" (o resto) — contrato em `~/agentes-pipeline/agentes/PIPELINE.md`, "Decisões pendentes". Não deixe nada para o PO resolver: ele pode não rodar neste perfil.
 
 ## Output padrão (entregue ao próximo agente)
 
@@ -87,4 +87,4 @@ voltar a perguntar ao usuário.
 ---
 *Ativado automaticamente como etapa 1 do pipeline pelo Orquestrador.*
 
-Modelo: definido pelo Orquestrador (ver `.agents/MODELOS.md`).
+Modelo: definido pelo Orquestrador (ver `~/agentes-pipeline/agentes/MODELOS.md`).

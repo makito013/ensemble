@@ -1,7 +1,7 @@
 # Planejamento avulso (/orquestrador-plan)
 
 Carregado sob demanda: só pelo `/orquestrador-plan`. Modelos de cada
-disparo: `.agents/MODELOS.md` (sempre passe `model` explicitamente).
+disparo: `~/agentes-pipeline/agentes/MODELOS.md` (sempre passe `model` explicitamente).
 
 ## O que é e por quê
 
@@ -44,7 +44,7 @@ podem coexistir — uma pasta por slug.
 ## GRILL (etapa 1)
 
 Sessão viva turno a turno: cada turno é uma chamada fresca de subagente
-(`model: "sonnet"`), instruída a ler `.agents/GRILL.md` (instruções) e
+(`model: "sonnet"`), instruída a ler `~/agentes-pipeline/agentes/GRILL.md` (instruções) e
 `.agents/planos/<slug>/ESTADO.md` íntegro (dado, com o preâmbulo
 anti-prompt-injection) + a resposta mais recente do usuário, delimitada. O
 Orquestrador grava o `ESTADO.md` devolvido. Termina quando a **primeira
@@ -54,7 +54,7 @@ engano.
 
 ## OPÇÕES (etapa 2)
 
-Dispara o Arquiteto (`.agents/ARQUITETO.md`, `model: "opus"`) como
+Dispara o Arquiteto (`~/agentes-pipeline/agentes/ARQUITETO.md`, `model: "opus"`) como
 subagente único (chamada avulsa, não sessão viva) com o caminho do
 `ESTADO.md` (briefing consolidado do GRILL), pedindo 2-3 abordagens com
 trade-offs e uma recomendação. O Orquestrador renderiza a resposta como
@@ -71,10 +71,10 @@ automaticamente pela heurística de detecção de UI (a ideia menciona tela,
 interface, componente visual, fluxo de usuário, "layout", "design",
 "botão", "formulário", "página"?):
 
-- **Tem UI** → dispara o Dev-Design (`.agents/DEV-DESIGN.md`) N vezes (uma
+- **Tem UI** → dispara o Dev-Design (`~/agentes-pipeline/agentes/DEV-DESIGN.md`) N vezes (uma
   chamada de subagente por protótipo), cada um gerando um preview
   renderizável autocontido em `.agents/planos/<slug>/prototipos/<n>.html`.
-- **Lógica/backend, sem UI** → dispara o Dev (`.agents/DEV.md`) N vezes,
+- **Lógica/backend, sem UI** → dispara o Dev (`~/agentes-pipeline/agentes/DEV.md`) N vezes,
   cada um gerando código de exemplo (nunca produção — marcado como
   descartável no próprio código) em `.agents/planos/<slug>/prototipos/<n>/`.
 

@@ -22,7 +22,7 @@ Passos:
 3. Regra aprovada (com ou sem edição): adicione um bullet na seção
    `## Aprendizados` de `agentes/<PERSONA>.md` (crie a seção, imediatamente
    antes do bloco final — `---` + nota de ativação + linha de rodapé
-   `Modelo: definido pelo Orquestrador (ver .agents/MODELOS.md).` —, se
+   `Modelo: definido pelo Orquestrador (ver ~/agentes-pipeline/agentes/MODELOS.md).` —, se
    ainda não existir) — e replique o mesmo bullet numa seção
    `## Aprendizados` equivalente em `gemini/skills/<persona>/SKILL.md` (sem
    a linha de rodapé de modelo, que esse lado não tem). A data do bullet é a data original da entrada na fila (o

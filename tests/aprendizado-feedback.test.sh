@@ -32,7 +32,7 @@ done
 # Texto de decisão: no lado Claude vive no documento sob demanda
 # agentes/APRENDIZADOS.md (o núcleo ORQUESTRADOR.md só aponta para ele).
 check "$ROOT/agentes/APRENDIZADOS.md" 'Identifiquei estas regras' "APRENDIZADOS.md tem o texto de decisão no resumo final"
-check "$ROOT/agentes/ORQUESTRADOR.md" '.agents/APRENDIZADOS.md' "ORQUESTRADOR.md manda ler APRENDIZADOS.md no resumo final"
+check "$ROOT/agentes/ORQUESTRADOR.md" '~/agentes-pipeline/agentes/APRENDIZADOS.md' "ORQUESTRADOR.md manda ler APRENDIZADOS.md no resumo final"
 check "$ROOT/gemini/skills/orquestrador/SKILL.md" 'Identifiquei estas regras' "orquestrador/SKILL.md (Gemini) tem o texto de decisão"
 
 # --- Task 4: convenção de escrita (movida de PIPELINE.md para APRENDIZADOS.md) ---

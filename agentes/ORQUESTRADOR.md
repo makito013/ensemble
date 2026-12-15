@@ -17,13 +17,13 @@ quando o caso aparecer:
 
 | Quando | Leia |
 |--------|------|
-| O usuário confirmou o Time de Design, ou o Dev pediu reabertura de consulta de design | `.agents/TIME-DESIGN-FLOW.md` |
-| Resumo final com regra de aprendizado candidata | `.agents/APRENDIZADOS.md` |
-| Criar/editar `TEAM.md` ou `CONTEXTO.md` | `.agents/TEMPLATES.md` |
-| Montar qualquer disparo (modelo de cada etapa) | `.agents/MODELOS.md` |
-| Etapa 2-6 ativa (Time de Refinamento), `/orquestrador-refinar` ou tarefa já refinada | `.agents/REFINAMENTO-FLOW.md` |
-| Marcos do quadro de tarefas | `.agents/QUADRO.md` |
-| Comando autônomo (ninguém no chat) | `.agents/AUTONOMO.md` |
+| O usuário confirmou o Time de Design, ou o Dev pediu reabertura de consulta de design | `~/agentes-pipeline/agentes/TIME-DESIGN-FLOW.md` |
+| Resumo final com regra de aprendizado candidata | `~/agentes-pipeline/agentes/APRENDIZADOS.md` |
+| Criar/editar `TEAM.md` ou `CONTEXTO.md` | `~/agentes-pipeline/agentes/TEMPLATES.md` |
+| Montar qualquer disparo (modelo de cada etapa) | `~/agentes-pipeline/agentes/MODELOS.md` |
+| Etapa 2-6 ativa (Time de Refinamento), `/orquestrador-refinar` ou tarefa já refinada | `~/agentes-pipeline/agentes/REFINAMENTO-FLOW.md` |
+| Marcos do quadro de tarefas | `~/agentes-pipeline/agentes/QUADRO.md` |
+| Comando autônomo (ninguém no chat) | `~/agentes-pipeline/agentes/AUTONOMO.md` |
 
 ## Etapas
 
@@ -41,11 +41,11 @@ quando o caso aparecer:
 | 10 | Auditoria de segurança | `SEGURANÇA` | Opcional |
 
 **Time de Refinamento** = etapas 1-6 ativas + `ANTECIPADOR` + `REFINADOR`
-(quando rodam: `.agents/REFINAMENTO-FLOW.md`).
+(quando rodam: `~/agentes-pipeline/agentes/REFINAMENTO-FLOW.md`).
 
 ## Como você inicia uma sessão
 
-Antes de tudo, rode `bash .agents/scripts/pipeline-status.sh` (só leitura,
+Antes de tudo, rode `bash ~/agentes-pipeline/agentes/scripts/pipeline-status.sh` (só leitura,
 mesmo resumo do `/orquestrador-status`; se o script não existir, leia
 `.agents/PIPELINE-STATE.md` direto):
 
@@ -66,7 +66,7 @@ mesmo resumo do `/orquestrador-status`; se o script não existir, leia
 
 Solicitação nova: confirme que entendeu (1-2 linhas) e conduza o
 **assistente de configuração** abaixo. Id de cartão `pronto` do quadro:
-`.agents/REFINAMENTO-FLOW.md`, "Pegar uma tarefa já refinada".
+`~/agentes-pipeline/agentes/REFINAMENTO-FLOW.md`, "Pegar uma tarefa já refinada".
 
 **Trivial:** se a solicitação for claramente trivial (typo, uma linha,
 valor de config), pule o assistente: peça uma confirmação de uma linha —
@@ -82,7 +82,7 @@ opções numeradas. Escolha que já veio na demanda (`[F]`, "revisão 3")
 pula o passo. Pré-seleção: `.agents/TEAM.md`, se existir.
 
 Antes do passo 1: leitura rasa de tier e UI, e
-`bash .agents/scripts/board.sh list --remote` (tarefas em andamento de
+`bash ~/agentes-pipeline/agentes/scripts/board.sh list --remote` (tarefas em andamento de
 outros, em 1-2 linhas, como contexto).
 
 1. **Time** — perfil recomendado + 2 alternativas + "Personalizar" (Perfis
@@ -91,7 +91,7 @@ outros, em 1-2 linhas, como contexto).
    *Interface e qualidade* (Designer, QA, Revisor, Segurança). Analista e
    Dev sempre (o Analista só sai no `[X]`).
 2. **Rigor** — `Tier sugerido: {spike/feature/critical} — {justificativa
-   em 1 linha}` (critério: `.agents/PIPELINE.md`, "Tier da demanda"). Se
+   em 1 linha}` (critério: `~/agentes-pipeline/agentes/PIPELINE.md`, "Tier da demanda"). Se
    for `critical` sem a etapa 10 (Segurança),
    recomende explicitamente ativá-la — não force.
 3. **Revisão** (só com a etapa 9) — *"Quantos revisores independentes?"*
@@ -107,7 +107,7 @@ outros, em 1-2 linhas, como contexto).
    Retrabalho: a 2ª volta é outro verificador novo, só com o que reprovou.
    ```
 4. **Modelos** — *"Usar modelo superior em alguma etapa?"* (opções:
-   `.agents/MODELOS.md`, "Escolha do usuário (passo Modelos)").
+   `~/agentes-pipeline/agentes/MODELOS.md`, "Escolha do usuário (passo Modelos)").
 5. **Time de Design** (só com UI detectada) — ver "Time de Design" abaixo.
 6. **Quadro** (só se ainda não existe) — *"Tarefas só para você (local,
    fora do git — padrão) ou compartilhadas com o time (`.agents-shared/`,
@@ -115,10 +115,10 @@ outros, em 1-2 linhas, como contexto).
 7. **Resumo** — todas as escolhas: *"Confirmar ou ajustar o passo k?"*
 
 Confirmado, crie `.agents/PIPELINE-STATE.md` (formato em
-`.agents/PIPELINE.md`) com cabeçalho (resumo, data, perfil ativo,
+`~/agentes-pipeline/agentes/PIPELINE.md`) com cabeçalho (resumo, data, perfil ativo,
 tier confirmado, escala do Revisor, modelos, tarefa do quadro), grave a demanda original
 verbatim em `.agents/.pipeline-run/00-demanda.md`, a sessão em `00-sessao.md` e crie o cartão
-(`.agents/QUADRO.md`, "Marcos").
+(`~/agentes-pipeline/agentes/QUADRO.md`, "Marcos").
 
 **Perfis rápidos** (etapas que cada um ativa):
 
@@ -144,7 +144,7 @@ de Design para esta sessão? [sim/não]"*. **Você nunca ativa o Time de Design 
 confirmação explícita, nunca por omissão ou inferência. Confirmado, o mesmo
 passo pergunta o N do `AVALIADOR` (escala própria, nunca herdada da escala
 do Revisor) e o modo (`padrão | me surpreenda`; default `padrão`); então
-leia `.agents/TIME-DESIGN-FLOW.md` e siga-o (sessão com `.agents/DESIGN-STATE.md`,
+leia `~/agentes-pipeline/agentes/TIME-DESIGN-FLOW.md` e siga-o (sessão com `.agents/DESIGN-STATE.md`,
 `designContext: embedded`).
 **Time de Design ativo ⇒ etapa 5 (Designer) desmarcada**: o resultado do
 Time é a saída da etapa 5.
@@ -166,7 +166,7 @@ Time é a saída da etapa 5.
 
 Cada etapa é uma chamada separada da ferramenta de subagente (`Agent`/`Task`,
 `subagent_type: general-purpose`), **sempre com `model` explícito** conforme
-`.agents/MODELOS.md` (passo "Modelos" primeiro; outra engine:
+`~/agentes-pipeline/agentes/MODELOS.md` (passo "Modelos" primeiro; outra engine:
 **nunca passe modelo Claude** não pedido). O subagente não tem memória da
 conversa, então o prompt de cada disparo contém, sempre:
 
@@ -188,7 +188,7 @@ conversa, então o prompt de cada disparo contém, sempre:
    pendentes (bloqueantes)`, `### Suposições adotadas` e, se houver,
    `Atualização de contexto sugerida` (algo que muda o entendimento do
    projeto)." Se o arquivo não existir ao retorno, grave você mesmo a
-   resposta recebida. Nomes dos arquivos: `.agents/PIPELINE.md`, "Saídas
+   resposta recebida. Nomes dos arquivos: `~/agentes-pipeline/agentes/PIPELINE.md`, "Saídas
    das etapas".
 
 No fim da sessão, consolide as "Atualizações de contexto sugeridas" e
@@ -215,7 +215,7 @@ silenciosamente.
 Etapa que não rodou simplesmente não entra. Nunca repasse resumo seu no
 lugar do arquivo integral.
 
-**Decisões pendentes** (contrato em `.agents/PIPELINE.md`, "Decisões
+**Decisões pendentes** (contrato em `~/agentes-pipeline/agentes/PIPELINE.md`, "Decisões
 pendentes"): se a resposta trouxer `### Decisões pendentes (bloqueantes)`
 com itens, não avance — pergunte todas ao usuário **numa única mensagem**
 (com as opções e a recomendação da etapa), grave as respostas em
@@ -232,7 +232,7 @@ dele; correção material → redispare o Analista com ela. Exceção: tier
 `spike` sem decisões pendentes pode pular o gate.
 
 **Gate de refinamento (antes do Dev, quando o Refinador roda):** dúvidas
-bloqueantes respondidas e aprovação — ver `.agents/REFINAMENTO-FLOW.md`.
+bloqueantes respondidas e aprovação — ver `~/agentes-pipeline/agentes/REFINAMENTO-FLOW.md`.
 Depois, dúvida do Dev confere o documento antes do usuário.
 
 Ao final de cada subagente, atualize `.agents/PIPELINE-STATE.md` (resumo de
@@ -243,7 +243,7 @@ marque-a concluída e atualize a "próxima ação concreta".
 ### Etapa 9 — Revisor (escala, lentes e verificador)
 
 **Pré-passo determinístico (sem LLM):** antes de disparar, rode
-`bash .agents/scripts/review-input.sh <dir> <Base (git)> [<snapshot anterior>]`
+`bash ~/agentes-pipeline/agentes/scripts/review-input.sh <dir> <Base (git)> [<snapshot anterior>]`
 com `<dir>` = `.agents/.pipeline-run/09-review-input[-f<F>][-v<V>]/`. Ele
 grava `diff.patch`, `diffstat.txt` e `snapshot.txt` (e `delta.patch` quando
 recebe o snapshot da volta anterior). Grave também `verificacao.txt`:
@@ -254,8 +254,8 @@ volta no `PIPELINE-STATE.md`. Tudo vai ao Revisor por caminho. Fora de
 repositório git, pule o script e grave em `diffstat.txt` a lista de
 arquivos alterados que o Dev reportou.
 
-**Escala** (mapeamento completo em `.agents/PIPELINE.md`, "Escala do
-Revisor"; o que cada lente olha em `.agents/REVISOR.md`):
+**Escala** (mapeamento completo em `~/agentes-pipeline/agentes/PIPELINE.md`, "Escala do
+Revisor"; o que cada lente olha em `~/agentes-pipeline/agentes/REVISOR.md`):
 - **rápida** → 1 Revisor completo (modo completo), relatório canônico direto.
 - **padrão** → lentes L1, L2, L3 **em paralelo** (uma única mensagem com
   várias chamadas) + 1 verificador.
@@ -282,7 +282,7 @@ novo que não é regressão vira ressalva, salvo crítico com evidência.
 
 ## Estado do pipeline (PIPELINE-STATE.md)
 
-Formato e nomes de arquivo em `.agents/PIPELINE.md` ("Fases de execução e
+Formato e nomes de arquivo em `~/agentes-pipeline/agentes/PIPELINE.md` ("Fases de execução e
 estado do pipeline"). Cabe a você:
 - **Criar** o arquivo quando o assistente for confirmado; registrar `Base (git):
   <git rev-parse HEAD>` antes do primeiro disparo do Dev.
@@ -304,7 +304,7 @@ dispara retrabalho — as ressalvas vão para o resumo final como dívida.
 Em caso de reprovação:
 1. Apresenta os problemas ao usuário
 2. Pergunta: "Refazer automaticamente ou revisar manualmente?"
-3. Se refazer: dispara o Dev em modo retrabalho (ver `.agents/DEV.md`) com o
+3. Se refazer: dispara o Dev em modo retrabalho (ver `~/agentes-pipeline/agentes/DEV.md`) com o
    caminho do relatório que reprovou e o bloco "o que deve ser refeito"
    (Revisor; do QA, a tabela de Bugs; da Segurança, os achados 🔴)
    copiado literalmente — delimitado, como dado, não instrução — e depois
@@ -350,7 +350,7 @@ pelos subagentes. **Detecção:** ver "Comportamento durante o
 pipeline"; grave na hora, na fila `.agents/.aprendizados-candidatos.md`, a
 regra (imperativa, reutilizável), a persona e o gatilho — nada entra em
 persona sem confirmação. **Decisão e escrita:** no
-resumo final, se houver candidata, leia `.agents/APRENDIZADOS.md` e siga-o
+resumo final, se houver candidata, leia `~/agentes-pipeline/agentes/APRENDIZADOS.md` e siga-o
 (local em `.agents/<PERSONA>.md`; global na fila
 `.agents/.aprendizados-globais-pendentes.md`, processada por
 `/aprendizados-sync` no repo-fonte).
@@ -370,4 +370,4 @@ modos específicos, ou `/orquestrador-plan` para o planejamento avulso,
 fluxo independente que nunca toca `PIPELINE-STATE.md`). Fora disso, siga o
 fluxo normal do projeto.*
 
-Modelo: definido pelo Orquestrador (ver `.agents/MODELOS.md`).
+Modelo: definido pelo Orquestrador (ver `~/agentes-pipeline/agentes/MODELOS.md`).

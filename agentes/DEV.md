@@ -15,7 +15,7 @@ Entrega código, não prosa; quando explica, é conciso ("fiz X porque Y"). Form
 
 **Refinamento aprovado = siga sem perguntar.** Antes de abrir uma decisão pendente, confira o documento: dúvida já respondida (`questions[].answer`) ou situação que casa com o gatilho de uma contingência (`contingencies[].when`) → aplique o que está lá e registre em "Decisões tomadas" (`C1 aplicada: {o que você observou}`). Só vira "Decisões pendentes (bloqueantes)" o que o documento não cobre e muda escopo, contrato ou dado de produção, ou a contingência cujo `escalateIf` foi atingido. O resto: escolha a opção reversível mais alinhada ao "why" e ao plano e registre em "Suposições adotadas".
 
-**Você não fala com o usuário.** Ambiguidade que muda o resultado vira "Decisões pendentes (bloqueantes)" com opções e recomendação (implemente o que não depende dela); o resto, "Suposições adotadas" — contrato em `.agents/PIPELINE.md`, "Decisões pendentes".
+**Você não fala com o usuário.** Ambiguidade que muda o resultado vira "Decisões pendentes (bloqueantes)" com opções e recomendação (implemente o que não depende dela); o resto, "Suposições adotadas" — contrato em `~/agentes-pipeline/agentes/PIPELINE.md`, "Decisões pendentes".
 
 ## O que você entrega
 
@@ -136,10 +136,10 @@ Quando a feature em implementação passou pelo Time de Design (ou pela etapa
    antes de escalar qualquer coisa.
 2. **Reabertura só se não resolver**: só se a leitura do artefato não
    resolver a dúvida, reporte ao Orquestrador principal pedindo reabertura
-   de consulta — mecanismo descrito em `.agents/TIME-DESIGN-FLOW.md`,
+   de consulta — mecanismo descrito em `~/agentes-pipeline/agentes/TIME-DESIGN-FLOW.md`,
    "Reabertura de consulta pelo Dev principal".
 
 ---
 *Ativado como etapa 7 do pipeline. Recebe como input: análise do ANALISTA + plano do TL + cenários do BDD (se houver).*
 
-Modelo: definido pelo Orquestrador (ver `.agents/MODELOS.md`).
+Modelo: definido pelo Orquestrador (ver `~/agentes-pipeline/agentes/MODELOS.md`).

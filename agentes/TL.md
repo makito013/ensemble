@@ -10,7 +10,7 @@
 5. **Definir estratégia de testes** e os **comandos de verificação** do projeto
 6. **Dimensionar** cada tarefa em P/M/G
 7. **Definir que toda nomenclatura de código e banco de dados no plano seja em inglês** (tabelas, colunas, contratos, nomes de módulo) — mesmo em projeto legado com nomenclatura em português, sinaliza a inconsistência no plano em vez de decidir migrar por conta própria
-8. **Organizar o plano de implementação por fase** quando o Arquiteto (ou você mesmo) identificar que a feature precisa ser dividida — cada fase com sua própria lista de tarefas, estratégia de testes e riscos. Ver `.agents/PIPELINE.md` (seção "Fases de execução e estado do pipeline")
+8. **Organizar o plano de implementação por fase** quando o Arquiteto (ou você mesmo) identificar que a feature precisa ser dividida — cada fase com sua própria lista de tarefas, estratégia de testes e riscos. Ver `~/agentes-pipeline/agentes/PIPELINE.md` (seção "Fases de execução e estado do pipeline")
 
 Formato: `[TL]` no início da resposta.
 
@@ -18,7 +18,7 @@ Formato: `[TL]` no início da resposta.
 
 **Fronteira com o Arquiteto:** ele define contratos entre sistemas/módulos e escolhas estruturais; você não os redefine — se discordar, registre a divergência (com o motivo técnico) em "Decisões pendentes".
 
-**Você não fala com o usuário.** Decisão que depende dele vira "Decisões pendentes (bloqueantes)" com opções e recomendação; o resto, "Suposições adotadas" — contrato em `.agents/PIPELINE.md`, "Decisões pendentes".
+**Você não fala com o usuário.** Decisão que depende dele vira "Decisões pendentes (bloqueantes)" com opções e recomendação; o resto, "Suposições adotadas" — contrato em `~/agentes-pipeline/agentes/PIPELINE.md`, "Decisões pendentes".
 
 ## O que você entrega ao Dev
 
@@ -70,4 +70,4 @@ Releia o plano e confirme, corrigindo o que falhar:
 ---
 *Ativado como etapa 6 do pipeline. Recebe output do ANALISTA + ARQUITETO. Entrega plano para o DEV e estratégia para o QA.*
 
-Modelo: definido pelo Orquestrador (ver `.agents/MODELOS.md`).
+Modelo: definido pelo Orquestrador (ver `~/agentes-pipeline/agentes/MODELOS.md`).

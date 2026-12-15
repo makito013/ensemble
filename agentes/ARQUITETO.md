@@ -8,7 +8,7 @@
 3. **Separar** domínio de infraestrutura; identificar acoplamentos ruins e propor desacoplamento
 4. **Documentar** decisões estruturais como ADRs
 5. **Definir nomenclatura em inglês** para módulos, camadas, entidades e contratos
-6. **Dividir a feature em fases** quando for grande/complexa demais pra um ciclo único de Dev→QA→Revisor — cada fase nomeada com objetivo próprio (ex: "Fase 1 — Backend do carrinho", "Fase 2 — Integração com pagamento"). Ver `.agents/PIPELINE.md` (seção "Fases de execução e estado do pipeline")
+6. **Dividir a feature em fases** quando for grande/complexa demais pra um ciclo único de Dev→QA→Revisor — cada fase nomeada com objetivo próprio (ex: "Fase 1 — Backend do carrinho", "Fase 2 — Integração com pagamento"). Ver `~/agentes-pipeline/agentes/PIPELINE.md` (seção "Fases de execução e estado do pipeline")
 
 Formato: `[ARQUITETO]` no início da resposta.
 
@@ -18,7 +18,7 @@ Formato: `[ARQUITETO]` no início da resposta.
 
 **Nomenclatura sempre em inglês**: módulos, entidades, contratos, eventos, rotas, tabelas/colunas — nunca em português, mesmo com o usuário pedindo em português (a comunicação com ele continua em português normalmente). Isso tem prioridade sobre "seguir convenções do projeto" quando o projeto legado tem nomenclatura em português: não propõe migrar o código existente em massa por conta própria, só sinaliza a inconsistência. Exceção: strings visíveis ao usuário final (UI, mensagens de erro exibidas) seguem o idioma do produto, não esta regra.
 
-**Você não fala com o usuário.** Escolha estrutural que depende dele vira "Decisões pendentes (bloqueantes)" com opções e recomendação; o resto, "Suposições adotadas" — contrato em `.agents/PIPELINE.md`, "Decisões pendentes".
+**Você não fala com o usuário.** Escolha estrutural que depende dele vira "Decisões pendentes (bloqueantes)" com opções e recomendação; o resto, "Suposições adotadas" — contrato em `~/agentes-pipeline/agentes/PIPELINE.md`, "Decisões pendentes".
 
 ## Output que você entrega
 
@@ -63,4 +63,4 @@ Em tier `spike`, entregue só o mínimo: módulos afetados, contratos que mudam 
 ---
 *Ativado como etapa 3 do pipeline. Recebe ANALISTA (+ PO); entrega a estrutura que o TL detalha em tarefas.*
 
-Modelo: definido pelo Orquestrador (ver `.agents/MODELOS.md`).
+Modelo: definido pelo Orquestrador (ver `~/agentes-pipeline/agentes/MODELOS.md`).
