@@ -458,6 +458,20 @@ try {
     $noneCreated = (-not (Test-Path -LiteralPath (Join-Path $HomeE5 ".codex\skills\init-project"))) -and
         (-not (Test-Path -LiteralPath (Join-Path $HomeE5 ".cursor\skills\init-project")))
     Assert-True $noneCreated "-Ai claude sozinho nao cria junction de Codex nem de Cursor (exit=$($resultE5.ExitCode))"
+
+    # E6 - global install: commands per profile and one skill per folder
+    $HomeE6 = Join-Path $E2eRoot "home-e6"
+    $CommandsE6 = Join-Path $HomeE6 ".claude\commands"
+    New-Item -ItemType Directory -Force -Path $CommandsE6 | Out-Null
+    Set-Content -LiteralPath (Join-Path $CommandsE6 "orquestrador-pr.md") -Value "mine" -NoNewline
+    $resultE6 = Invoke-InstallerProcess -FakeHome $HomeE6 -ExtraArgs @("-Ai", "claude,antigravity,codex,cursor")
+    Assert-True ($resultE6.ExitCode -eq 0) "instalacao global sai 0 (exit=$($resultE6.ExitCode))"
+    $mainCommand = Join-Path $CommandsE6 "orquestrador.md"
+    Assert-True ((Test-Path -LiteralPath $mainCommand) -and ((Get-Content -LiteralPath $mainCommand -Raw) -match "(?m)^description:")) "comando global do Claude no perfil"
+    Assert-True ((Get-Content -LiteralPath (Join-Path $CommandsE6 "orquestrador-pr.md") -Raw) -eq "mine") "comando do usuario com o mesmo nome intacto"
+    foreach ($skill in @(".claude\skills\coding-standards", ".codex\skills\orquestrador", ".cursor\skills\orquestrador", ".gemini\config\skills\dev")) {
+        Assert-True (Test-Path -LiteralPath (Join-Path $HomeE6 "$skill\SKILL.md")) "skill global $skill"
+    }
 } finally {
     # Delete junctions as reparse points BEFORE the recursive delete below. On
     # PowerShell 7 `Remove-Item -Recurse` deletes a junction as a single node,
