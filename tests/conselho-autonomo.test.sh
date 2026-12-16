@@ -43,6 +43,7 @@ for c in ballot tally known record mark; do check "$F" "council.mjs $c" "fluxo u
 for k in TOP QUESTIONS; do check "$F" "$k" "fluxo lê $k"; grep -q "\`$k=" "$S" && pass "script imprime $k" || bad "script não imprime $k"; done
 for seat in usuario negocio engenharia cetico; do check "$F" "\`$seat\`" "fluxo cita $seat"; check "$A/CONSELHEIRO.md" "\`$seat\`" "persona tem a cadeira $seat"; grep -q "'$seat'" "$S" && pass "script tem $seat" || bad "script sem $seat"; done
 
+check "$F" 'Ideia de não fazer ou de adiar não vira card' "não fazer não vira card"
 # Handoffs: each step gets what it needs, with the arguments the scripts want.
 check "$F" 'refresh-lock <id> <token>' "refresh-lock com os argumentos"
 check "$F" 'nunca leia a pasta do projeto no lugar' "sem cópia do código, para"

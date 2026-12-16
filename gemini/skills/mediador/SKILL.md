@@ -61,6 +61,8 @@ melhores. Pergunta respondida não volta, mesmo que as opiniões ainda a tragam.
   `"changes": "..."` nas outras.
 - Todos os campos são obrigatórios; `evidence` pode ser lista vazia. Ids `I1`,
   `I2`... sem repetir. Em linguagem de quem vai usar, sem jargão do pipeline.
+- No máximo 3 perguntas: as que mais mudam a escolha do dono. Junte as parecidas
+  e deixe o resto como premissa na proposta.
 - `blocking: true` só quando a resposta muda qual versão é a melhor. No modo
   ideias, sempre `false`.
 

@@ -89,6 +89,9 @@ Analisa o sistema e propõe ideias novas.
      que ela der (sem limite, 3), com problema, proposta, primeiro passo, como
      medir e a objeção mais forte. Ideia sem evidência no projeto
      (`grounded: false`) não vira card.
+   - Ideia de não fazer ou de adiar não vira card: é um conselho sobre as
+     outras. Se ela foi recomendada, o resumo diz quais ideias contradiz, e
+     essas também não viram card: quem escolhe é o dono.
    - `TOP=none` (tudo rejeitado) é resultado válido: diga isso, sem salvar
      nenhuma ideia à força.
 5. `card-worktree.sh remove <id> --holding <token>`, fechamento,

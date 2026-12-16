@@ -116,6 +116,7 @@ function readIdeas() {
   if (!Array.isArray(questions) || !questions.every((q) => isText(q?.question) && Array.isArray(q.options) && isText(q.recommended) && ['undefined', 'boolean'].includes(typeof q.blocking))) {
     problems.push('each question needs question, options, recommended and, if present, a boolean blocking');
   }
+  if (questions.length > 3) problems.push(`at most 3 questions, got ${questions.length}`);
   if (problems.length) fail(3, `${options.ideas}: ${problems.join('; ')}`);
   return { mode: data.mode, ideas, questions, ballot: data.ballot };
 }

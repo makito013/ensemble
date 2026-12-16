@@ -53,6 +53,7 @@ refused 'd.ideas=[]' "lista vazia é recusada"
 refused 'for(let i=4;i<=9;i++)d.ideas.push(idea("I"+i))' "mais de 8 ideias é recusado"
 refused 'd.ideas[0].title="Exportação CSV";d.ideas[1].title="exportacao  csv"' "título repetido é recusado" 'I2.*title'
 refused 'd.questions=[{question:"q",options:["a"],recommended:"a",blocking:"false"}]' "blocking que não é booleano é recusado" 'blocking'
+refused 'd.questions=[1,2,3,4].map(n=>({question:"q"+n,options:["a"],recommended:"a"}))' "mais de 3 perguntas é recusado" 'questions'
 echo '{' >ruim.json; run ballot --ideas ruim.json --code code --data dados.txt --out b2; eq "$rc" 3 "JSON quebrado é recusado"; grep -q '    at ' err && bad "despejou a pilha" || pass "com mensagem clara"
 ideas; { printf '\357\273\277```json\n'; cat ideas.json; printf '\n```\n'; } >x && mv x ideas.json; ballot b2; eq "$rc" 0 "BOM e cerca de código em volta do JSON são tolerados"
 
