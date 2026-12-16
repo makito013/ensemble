@@ -23,6 +23,11 @@ para `/orquestrador-dev` se o dono quiser.
   a máscara reduz o risco, não prova que o texto está limpo.
 - **Só o que é novo.** `.agents/erros/conhecidos.json` guarda o que já foi
   tratado. Só o `log-digest.mjs record` escreve nele.
+- **Não há rodada de perguntas.** Cada chamada olha um período novo e nunca
+  fica esperando resposta: o que o Diagnosticador não conseguiu decidir entra
+  no relatório como "precisa de resposta do dono", e aquele erro fica
+  inconclusivo. As linhas de "Retomada" de `AUTONOMO.md` sobre perguntas e
+  `entrega.md` não valem aqui.
 
 ## /orquestrador-erros
 
@@ -30,23 +35,34 @@ para `/orquestrador-dev` se o dono quiser.
    de logs, perfil, região e período); a seção "Logs" do `.agents/CONTEXTO.md`.
    Nenhuma → `STATUS=ENTRADA_INSUFICIENTE`, dizendo o que informar. Período
    padrão: as últimas 24 horas. Cartão: `board.sh claim` pela referência da
-   instrução; sem referência, `board.sh new erros-<data> ...`. Trava, e
-   `RUN="$(board.sh run-dir <id> erros)"` com o token em `$RUN/lock-token`.
+   instrução; sem referência, `board.sh new erros-<data> ...`. Trava, com o
+   token em `<run-dir>/lock-token`. Cada execução tem a sua pasta, para o
+   resultado de ontem nunca passar pelo de hoje:
+   `RUN="$(board.sh run-dir <id> erros)/<AAAAMMDD-HHMM>"`.
+   Se o dono respondeu no canal sobre um erro já reportado ("ignorar",
+   "resolvido"), registre antes de ler os logs: `log-digest.mjs record
+   --known .agents/erros/conhecidos.json <assinatura> <ignorado|resolvido>`.
 2. **Coleta.**
    `node log-digest.mjs --out $RUN --known .agents/erros/conhecidos.json`
    mais `--group <grupo> [--profile <p>] [--region <r>] [--since <período>]`
-   ou `--from <arquivo>`. No Git Bash, grupo que começa com `/` se escreve com
-   duas barras (`//aws/...`). Saída:
+   ou `--from <arquivo>`. Logs em JSON pedem o filtro pelo nível:
+   `--pattern '{ $.level >= 50 }'` (ou o campo que o projeto usa). Saída:
+   - `2` → `STATUS=FALHOU`, com a mensagem do script (origem mal escrita);
    - `4` → `STATUS=PRECISA_DE_HUMANO`: credencial da AWS ausente ou expirada,
      com o comando de login do perfil;
    - `1` → `STATUS=FALHOU`, com o motivo;
-   - `NEW=0` e `REGRESSED=0` → registre no canal "nenhum erro novo no período"
-     (com `ERRORS` e `KNOWN`), fechamento e `STATUS=CONCLUIDO`. Não dispare
-     ninguém.
+   - `INCOMPLETE=yes` → havia mais eventos do que o lido. Repita uma vez com
+     `--max-events 50000`. Continua incompleto → siga com o que veio, mas o
+     relatório e o resumo **abrem** com "leitura incompleta: pode haver erro
+     não visto", e nunca diga "nenhum erro novo";
+   - `NEW=0` e `REGRESSED=0`, com `INCOMPLETE=no` → registre no canal "nenhum
+     erro novo no período" (com `ERRORS` e `KNOWN`), fechamento e
+     `STATUS=CONCLUIDO`. Não dispare ninguém.
 3. **Código.** `card-worktree.sh create <id> --detached`: uma cópia só de
    leitura do que está publicado. A pasta do projeto é do dono e pode ter
    trabalho pela metade; ninguém diagnostica por ela. Se o que roda em
-   produção é outra branch ou tag, diga isso no relatório.
+   produção é outra branch ou tag, ou se saiu `FETCH=failed` (o código pode
+   estar desatualizado), diga isso no relatório.
 4. **Diagnóstico.** Dispare `DIAGNOSTICADOR.md` com o `digest.json`, o caminho
    absoluto da cópia e o `CONTEXTO.md`. Ele analisa só os erros `new` e
    `regressed`, até 10 por execução, dos mais frequentes; o resto entra em
@@ -56,7 +72,7 @@ para `/orquestrador-dev` se o dono quiser.
    na cópia? Se não existe, a confiança daquele erro cai para baixa e o
    relatório diz por quê. Decisão pendente do Diagnosticador segue "Decisão
    pendente no modo autônomo".
-6. **Entrega.** `card-worktree.sh remove <id>`. Relatório no canal, com os
+6. **Entrega.** `card-worktree.sh remove <id> --holding <token>`. Relatório no canal, com os
    erros em ordem de gravidade e, para cada um, o card sugerido.
    - A instrução manda **criar cards** (e diz com que ferramenta e onde) →
      um por erro classificado como bug de código ou configuração, com
@@ -64,10 +80,12 @@ para `/orquestrador-dev` se o dono quiser.
      .agents/erros/conhecidos.json <assinatura> reportado <referência>`.
      Erro com confiança baixa não vira card: fica no relatório, para o dono
      decidir.
-   - Não manda → `record ... reportado <referência deste cartão>` para os
-     erros diagnosticados, e os cards ficam só sugeridos.
+   - Todo o resto que foi diagnosticado (sem ordem de criar cards, confiança
+     baixa, ruído) → `record ... reportado <referência deste cartão>`, para
+     não ser diagnosticado de novo amanhã. Os cards ficam só sugeridos.
    - Ruído: sugira ignorar; só registre `ignorado` se a instrução ou uma
      resposta do dono disser. `resolvido` também é decisão do dono.
+   - O que ficou em "Não analisados" não é registrado: volta na próxima.
 
    Depois, `$RUN/entrega.md`, fechamento da instrução, `board.sh unlock` e
    `STATUS=CONCLUIDO` com quantos erros novos, quantos cards e o mais grave.

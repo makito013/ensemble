@@ -21,10 +21,12 @@
 #   card-worktree.sh push <id>         pushes the branch of the copy to the same
 #       name on origin, whatever its upstream is; never the default branch
 #   card-worktree.sh list              one line per copy: <id> <branch> <path>
-#   card-worktree.sh remove <id> [--merged <commit>]
+#   card-worktree.sh remove <id> [--merged <commit>] [--holding <lock token>]
 #       refuses a card that is running, uncommitted changes and unpushed
 #       commits. --merged: head commit of the merged pull request; replaces the
-#       last check by "nothing was committed after it". Keeps the branch.
+#       last check by "nothing was committed after it". --holding: the caller
+#       is the run that holds the card lock. A read-only copy has no work to
+#       lose and is removed as it is. Keeps the branch.
 #
 # Ignored files (.env...) are copied only when the project lists them in
 # .worktreeinclude (one git pathspec per line) and the branch ignores them too.
@@ -135,6 +137,7 @@ cmd_create() {
       mkdir -p "$DIR"
       bash "$HERE/agent-local.sh" ensure-ignored "$DIR"
       git worktree add -q --detach "$path" "$start" >&2 || die 1 "cannot create the read-only copy"
+      : >"$(git -C "$path" rev-parse --absolute-git-dir)/card-readonly"
     else
       git -C "$path" checkout -q --detach "$start" >&2 || die 1 "cannot update $path"
     fi
@@ -205,27 +208,36 @@ cmd_list() {
 }
 
 cmd_remove() {
-  local id="${1:-}" merged="" path token=""
-  valid_id "$id"
-  if [[ $# -gt 1 ]]; then
-    [[ $# -eq 3 && "$2" == --merged && "$3" =~ ^[0-9a-f]{7,64}$ ]] || usage
-    merged="$3"
-  fi
+  local id="${1:-}" merged="" holding="" path token=""
+  valid_id "$id"; shift
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --merged) [[ "${2:-}" =~ ^[0-9a-f]{7,64}$ ]] || usage; merged="$2"; shift 2 ;;
+      --holding) [[ -n "${2:-}" ]] || usage; holding="$2"; shift 2 ;;
+      *) usage ;;
+    esac
+  done
   path="$DIR/$id"
   [[ -e "$path/.git" ]] || die 1 "no working copy for $id"
   if bash "$HERE/board.sh" show "$id" >/dev/null 2>&1; then
-    token="$(bash "$HERE/board.sh" lock "$id" 2>/dev/null)" || die 1 "card is running: $id"
-    # shellcheck disable=SC2064
-    trap "bash '$HERE/board.sh' unlock '$id' '$token'" EXIT
+    if [[ -n "$holding" ]]; then
+      bash "$HERE/board.sh" refresh-lock "$id" "$holding" 2>/dev/null || die 1 "the lock of $id is not held by this run"
+    else
+      token="$(bash "$HERE/board.sh" lock "$id" 2>/dev/null)" || die 1 "card is running: $id"
+      # shellcheck disable=SC2064
+      trap "bash '$HERE/board.sh' unlock '$id' '$token'" EXIT
+    fi
   fi
-  [[ -z "$(git -C "$path" status --porcelain --untracked-files=all)" ]] || die 1 "uncommitted changes in $path"
-  if [[ -n "$merged" ]]; then
-    git -C "$path" merge-base --is-ancestor HEAD "$merged" 2>/dev/null || die 1 "commits after the merged one in $path"
-  elif [[ -n "$(git -C "$path" log --oneline -1 HEAD --not --remotes)" ]]; then
-    die 1 "commits not pushed in $path"
+  if [[ ! -e "$(git -C "$path" rev-parse --absolute-git-dir)/card-readonly" ]]; then
+    [[ -z "$(git -C "$path" status --porcelain --untracked-files=all)" ]] || die 1 "uncommitted changes in $path"
+    if [[ -n "$merged" ]]; then
+      git -C "$path" merge-base --is-ancestor HEAD "$merged" 2>/dev/null || die 1 "commits after the merged one in $path"
+    elif [[ -n "$(git -C "$path" log --oneline -1 HEAD --not --remotes)" ]]; then
+      die 1 "commits not pushed in $path"
+    fi
   fi
-  # --force only because of ignored files (node_modules, .env); the checks
-  # above already proved there is no work to lose.
+  # --force because of ignored files (node_modules, .env) and of whatever was
+  # left in a read-only copy; the checks above proved there is no work to lose.
   git worktree remove --force "$path"
   echo "REMOVED=$id"
 }

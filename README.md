@@ -491,8 +491,10 @@ novos. Fluxo em `agentes/ERROS-FLOW.md`.
   sugerido para cada erro. Ele **não corrige nada**; o card segue para
   `/orquestrador-dev` se você quiser.
 - **Nenhum modelo lê o log cru.** Um script filtra, agrupa e mascara e-mail,
-  documento, telefone, token e senha antes. A máscara é por padrão de texto:
-  reduz o risco, não garante log limpo.
+  documento, telefone, token e senha antes. Dentro de JSON, todo texto é
+  escondido, menos os campos técnicos. Fora dele a máscara é por padrão de
+  texto e **não reconhece nome de pessoa em frase solta**: reduz o risco, não
+  garante log limpo.
 - **Na AWS, só leitura** (`aws logs filter-log-events`), com o perfil que você
   indicar. Credencial expirada encerra com `STATUS=PRECISA_DE_HUMANO`.
 - **Não repete:** o que já foi reportado fica em

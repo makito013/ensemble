@@ -15,8 +15,10 @@ relatório com o card sugerido para cada um. Segue o contrato de
 1. **Nenhum modelo lê log cru** (`log-digest.mjs`). Filtrar, mascarar, agrupar
    e contar é trabalho de script: é mais barato, dá sempre o mesmo resultado e
    evita mandar dado pessoal de usuário para um modelo.
-2. **Máscara por padrão de texto**, declarada como redução de risco e não como
-   garantia. Por isso amostra de log nunca vai para o card.
+2. **Máscara em duas camadas**: dentro de JSON, só os campos técnicos mantêm o
+   texto; fora, por padrão de texto. Declarada como redução de risco e não
+   como garantia (nome em frase solta passa). Por isso amostra de log nunca
+   vai para o card.
 3. **AWS só leitura, por um comando só** (`aws logs filter-log-events`), com
    janela de tempo e teto de eventos. O agente não roda `aws` por conta
    própria. Credencial expirada é `PRECISA_DE_HUMANO`.
