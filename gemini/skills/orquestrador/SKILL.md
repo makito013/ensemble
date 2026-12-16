@@ -51,7 +51,9 @@ Documentos lidos sob demanda, na instalação global:
 `orquestrador-refinar:` e pegar tarefa já refinada), `~/agentes-pipeline/agentes/QUADRO.md`
 (quadro de tarefas: cartões, modo local/compartilhado, marcos) e
 `~/agentes-pipeline/agentes/AUTONOMO.md` (comandos autônomos, como
-`orquestrador-refinamento:` — instrução pronta, ninguém no chat).
+`orquestrador-refinamento:` — instrução pronta, ninguém no chat) e
+`~/agentes-pipeline/agentes/DESENVOLVIMENTO-FLOW.md` (`orquestrador-dev:`,
+`orquestrador-qa:` e `orquestrador-ajustar-pr:`).
 
 **Customização do projeto:** com `AJUSTE=<PERSONA> <caminho>`, o disparo manda
 a skill da etapa ler também esse arquivo, que prevalece; com

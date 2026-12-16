@@ -14,7 +14,7 @@
 #   where                         print "<mode> <dir>" (mode: local|shared)
 #   new <slug> <title...>         create a card (status: refinando), print its id
 #   set <id> <field> <value...>   set a header field (Status, Responsável, Branch, Tier, Perfil, Refinamento,
-#                                 Externo, Fechamento, Rodada)
+#                                 Externo, Fechamento, Rodada, PR)
 #   log <id> <message...>         append a line to the card's "## Log"
 #   attach <id> <file...>         copy files into the card's planejamento/ folder
 #   show <id>                     print the card
@@ -23,11 +23,16 @@
 #   share | unshare               move the board to .agents-shared/ or back to .agents/quadro/
 #
 # Autonomous (unattended) runs — see ~/agentes-pipeline/agentes/AUTONOMO.md:
-#   find-external <ref...>        print the id of the card whose "Externo" field is exactly <ref>
+#   find-external <ref...>        print the id of the card with that "Externo" reference; "345", "#345",
+#                                 "Card 345" and "card  #345" are the same reference
+#   find-pr <number|url>          print the id of the card whose "PR" field is that pull request
 #   claim <ref> <slug> <title...> atomic find-or-create by external ref; prints "existing <id>" or "new <id>"
-#   run-dir <id>                  create if needed and print the card's own working folder
+#   run-dir <id> [<task>]         create if needed and print the card's own working folder; each
+#                                 responsibility after refinement has its own (dev, qa, ajustar-pr)
 #   lock <id> [max-age-minutes]   take the card's run lock (default max age: 180) and print its
-#                                 token; exit 1 if another run holds it
+#                                 token; exit 1 if another run holds it. The limit of whoever holds
+#                                 the lock is the one that counts
+#   refresh-lock <id> <token>     restart the lock's age during a long run; exit 1 if it was lost
 #   unlock <id> <token>           release the card's run lock, only if <token> still owns it
 #   learn <id> <PERSONA.md> <rule...>  queue a learning candidate inside the card folder
 #   learnings                     print every queued learning candidate, prefixed by card id
@@ -45,7 +50,7 @@ LOCAL_DIR="$ROOT/.agents/quadro"
 SHARED_DIR="$ROOT/.agents-shared"
 SHARED_REL=".agents-shared"
 STATUSES="refinando pronto em-andamento em-revisao bloqueada concluida cancelada"
-FIELDS="Status Responsável Branch Tier Perfil Refinamento Externo Fechamento Rodada"
+FIELDS="Status Responsável Branch Tier Perfil Refinamento Externo Fechamento Rodada PR"
 LOCK_MAX_AGE_MINUTES=180
 
 usage() { sed -n '2,/^# Exit codes/p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
@@ -107,10 +112,13 @@ set_field() {
   local file="$1" field="$2" value="$3"
   BOARD_VALUE="$value" rewrite "$file" awk -v f="$field" '
     BEGIN { done = 0; v = ENVIRON["BOARD_VALUE"] }
+    # Blank lines wait, so a new field lands next to the others.
+    !done && /^[ \t\r]*$/ { blank[++n] = $0; next }
     !done && /^## / { print f ": " v; done = 1 }
+    { for (i = 1; i <= n; i++) print blank[i]; n = 0 }
     !done && index($0, f ":") == 1 { print f ": " v; done = 1; next }
     { print }
-    END { if (!done) print f ": " v }
+    END { if (!done) print f ": " v; for (i = 1; i <= n; i++) print blank[i] }
   '
 }
 
@@ -370,13 +378,21 @@ header_field() {
   ' "$1"
 }
 
+# One spelling per reference, or the same card would be created twice.
+normalize_ref() {
+  printf '%s' "$1" | tr '[:upper:]' '[:lower:]' \
+    | sed -E 's/[[:space:]]+/ /g; s/^ //; s/ $//; s/^(card|cart(ã|a)o)[ :#]+//; s/^#//'
+}
+
 cmd_find_external() {
   [[ $# -ge 1 ]] || usage
-  local ref="$*" f value updated best="" best_updated=""
+  local ref f value updated best="" best_updated=""
+  ref="$(normalize_ref "$*")"
   for f in "$(board_dir)"/tarefas/*/CARTAO.md; do
     [[ -f "$f" ]] || continue
     value="$(header_field "$f" Externo)"
-    [[ "$value" == "$ref" ]] || continue
+    [[ -n "$value" && "$value" != "-" ]] || continue
+    [[ "$value" == "$ref" || "$(normalize_ref "$value")" == "$ref" ]] || continue
     updated="$(header_field "$f" Atualizado)"
     if [[ -z "$best" || "$updated" > "$best_updated" ]]; then
       best="$(basename "$(dirname "$f")")"
@@ -385,6 +401,19 @@ cmd_find_external() {
   done
   [[ -n "$best" ]] || die "nenhum cartão com Externo: $ref"
   echo "$best"
+}
+
+cmd_find_pr() {
+  [[ $# -eq 1 && "$1" =~ ^(https?://.*/)?([1-9][0-9]*)/?$ ]] || usage
+  local number="${BASH_REMATCH[2]}" f
+  for f in "$(board_dir)"/tarefas/*/CARTAO.md; do
+    [[ -f "$f" ]] || continue
+    if [[ "$(header_field "$f" PR)" =~ (^|/)$number/?$ ]]; then
+      basename "$(dirname "$f")"
+      return 0
+    fi
+  done
+  die "nenhum cartão com PR: $1"
 }
 
 # Run state of autonomous executions is per machine: never versioned.
@@ -437,37 +466,38 @@ cmd_claim() {
 }
 
 cmd_run_dir() {
-  [[ $# -eq 1 ]] || usage
+  [[ $# -eq 1 || ( $# -eq 2 && "${2:-}" =~ ^[a-z][a-z-]*$ ) ]] || usage
   local file dir
   file="$(card_path "$1")"
   ensure_run_ignore
-  dir="$(dirname "$file")/run"
+  dir="$(dirname "$file")/run${2:+/$2}"
   mkdir -p "$dir"
   echo "$dir"
 }
 
 lock_token() { printf '%s-%s-%s' "$$" "$(date +%s)" "$RANDOM"; }
 
-# The lock is one file, "<token> <epoch>", created exclusively.
+# The lock is one file, "<token> <epoch> <max age>", created exclusively.
 cmd_lock() {
   [[ $# -ge 1 && $# -le 2 ]] || usage
-  local id="$1" max_age="${2:-$LOCK_MAX_AGE_MINUTES}" file lock owner created age token
+  local id="$1" max_age="${2:-$LOCK_MAX_AGE_MINUTES}" file lock owner created limit age token
   [[ "$max_age" =~ ^[0-9]+$ ]] || die "max-age-minutes inválido: $max_age" 2
   max_age=$((10#$max_age))
   file="$(card_path "$id")"
   ensure_run_ignore
   lock="$(dirname "$file")/.lock"
   token="$(lock_token)"
-  if create_exclusive "$lock" "$token $(date +%s)"; then
+  if create_exclusive "$lock" "$token $(date +%s) $max_age"; then
     echo "$token"
     return 0
   fi
-  owner="" created=""
-  read -r owner created <"$lock" 2>/dev/null || true
+  owner="" created="" limit=""
+  read -r owner created limit <"$lock" 2>/dev/null || true
   # Empty = the owner is between creating the file and writing to it: held.
   [[ "$created" =~ ^[0-9]+$ ]] || die "cartão em execução: $id (trava recém-criada)"
   age=$(( $(date +%s) - 10#$created ))
-  (( age > max_age * 60 )) || die "cartão em execução: $id (trava de $((age / 60)) min atrás)"
+  [[ "$limit" =~ ^[0-9]+$ ]] || limit="$max_age"
+  (( age > 10#$limit * 60 )) || die "cartão em execução: $id (trava de $((age / 60)) min atrás)"
   # Abandoned. Only one taker may replace it: the takeover itself is guarded
   # by an exclusive marker (a marker left by a dead taker expires in 60s).
   if ! create_exclusive "$lock.takeover" "$(date +%s)"; then
@@ -481,19 +511,30 @@ cmd_lock() {
   # Re-check under the marker: another taker may have replaced the lock
   # between our read and our marker.
   local owner_now="" created_now=""
-  read -r owner_now created_now <"$lock" 2>/dev/null || true
+  read -r owner_now created_now _ <"$lock" 2>/dev/null || true
   if [[ "$owner_now" != "$owner" || "$created_now" != "$created" ]]; then
     rm -f "$lock.takeover"
     die "cartão em execução: $id (trava assumida por outra execução)"
   fi
   rm -f "$lock"
-  if ! create_exclusive "$lock" "$token $(date +%s)"; then
+  if ! create_exclusive "$lock" "$token $(date +%s) $max_age"; then
     rm -f "$lock.takeover"
     die "cartão em execução: $id (trava assumida por outra execução)"
   fi
   rm -f "$lock.takeover"
   append_log "$file" "- $(now) — $(author) — trava abandonada assumida (idade: $((age / 60)) min)"
   echo "$token"
+}
+
+cmd_refresh_lock() {
+  [[ $# -eq 2 ]] || usage
+  local file lock owner="" limit=""
+  file="$(card_path "$1")"
+  lock="$(dirname "$file")/.lock"
+  read -r owner _ limit <"$lock" 2>/dev/null || true
+  [[ -n "$owner" && "$owner" == "$2" ]] || die "a trava não é mais desta execução: $1"
+  printf '%s %s %s\n' "$owner" "$(date +%s)" "${limit:-$LOCK_MAX_AGE_MINUTES}" >"$lock.$2"
+  mv -f "$lock.$2" "$lock"
 }
 
 cmd_unlock() {
@@ -589,9 +630,11 @@ case "$cmd" in
   list) cmd_list "$@" ;;
   related) cmd_related "$@" ;;
   find-external) cmd_find_external "$@" ;;
+  find-pr) cmd_find_pr "$@" ;;
   claim) cmd_claim "$@" ;;
   run-dir) cmd_run_dir "$@" ;;
   lock) cmd_lock "$@" ;;
+  refresh-lock) cmd_refresh_lock "$@" ;;
   unlock) cmd_unlock "$@" ;;
   learn) cmd_learn "$@" ;;
   learnings) cmd_learnings ;;

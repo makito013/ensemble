@@ -53,6 +53,7 @@ Atualizado: <data hora>
 Tier: <spike|feature|critical>
 Perfil: <perfil>
 Refinamento: refinamento.html
+PR: <url, quando aberto>
 
 ## Resumo
 ## Onde

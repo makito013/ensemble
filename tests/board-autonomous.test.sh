@@ -48,6 +48,17 @@ sed -e 's/^Atualizado: .*/Atualizado: 2000-01-01 00:00/' "$dir_one/CARTAO.md" >"
 [[ "$(b find-external 345)" == "$three" ]] && pass "referência repetida: vence o cartão atualizado por último" || bad "desempate por Atualizado"
 b set "$three" Externo "-"
 
+# the same card written in different ways is one card
+for r in "card 345" "Card #345" "  345 " "#345" "cartão 345"; do [[ "$(b find-external "$r" 2>/dev/null || true)" == "$one" ]] && pass "referência equivalente: '$r'" || bad "'$r' não achou o cartão"; done
+[[ "$(rc_of b find-external "PR 345")" == 1 ]] && pass "PR 345 não é o card 345" || bad "PR confundido com card"
+[[ "$(b claim "card 345" outro "Outro")" == "existing $one" ]] && pass "claim usa a mesma equivalência" || bad "claim duplicou o cartão"
+[[ -z "$(awk '/^## /{exit} /^Externo:/{print prev} {prev=$0}' "$dir_one/CARTAO.md")" ]] && bad "campo novo entra depois de linha em branco" || pass "campo novo fica junto dos outros"
+
+# card of a pull request
+b set "$one" PR "https://example.invalid/o/r/pull/12"
+[[ "$(b find-pr 12)" == "$one" && "$(b find-pr "https://example.invalid/o/r/pull/12/")" == "$one" ]] && pass "find-pr acha pelo número ou link" || bad "find-pr"
+[[ "$(rc_of b find-pr 2)" == 1 && "$(rc_of b find-pr x)" == 2 ]] && pass "find-pr não casa por pedaço" || bad "find-pr 2"
+
 # --- closing marker field ---
 b set "$one" Fechamento feito
 grep -qx 'Fechamento: feito' "$dir_one/CARTAO.md" && pass "set Fechamento grava o campo" || bad "campo Fechamento ausente"
@@ -76,6 +87,14 @@ b unlock "$one" "$tok"
 [[ "$(rc_of b unlock "$one" "$tok")" == 0 ]] && pass "unlock é idempotente" || bad "unlock sem trava falhou"
 [[ "$(rc_of b unlock "$one")" == 2 ]] && pass "unlock sem token é erro de uso" || bad "unlock sem token aceito"
 b unlock "$two" "$tok_two"
+
+# the holder's limit counts, not the taker's; refresh keeps a long run alive
+tok="$(b lock "$one" 720)"; back() { awk -v d="$1" '{ $2 -= d; print }' "$dir_one/.lock" >"$TMP/lk" && cat "$TMP/lk" >"$dir_one/.lock"; }
+back 12000; [[ "$(rc_of b lock "$one")" == 1 ]] && pass "quem chega não encurta a trava de quem está" || bad "trava de 720 min tomada aos 200"
+b unlock "$one" "$tok"; tok="$(b lock "$one")"; back 10000
+[[ "$(rc_of b refresh-lock "$one" "$tok")" == 0 ]] && back 5000; [[ "$(rc_of b lock "$one")" == 1 ]] && pass "refresh-lock renova o prazo" || bad "refresh-lock"
+[[ "$(rc_of b refresh-lock "$one" alheio)" == 1 ]] && pass "refresh-lock com token alheio falha" || bad "refresh alheio"
+b unlock "$one" "$tok"; [[ "$(rc_of b refresh-lock "$one" "$tok")" == 1 ]] && pass "refresh-lock sem trava falha" || bad "refresh sem trava"
 
 # a lock whose owner has not written its timestamp yet is still held
 : >"$dir_one/.lock"
@@ -174,6 +193,11 @@ rm -f "$shared/.gitignore"
 b run-dir "$one" >/dev/null
 grep -qxF 'tarefas/*/run/' "$shared/.gitignore" && pass "quadro já compartilhado ganha o .gitignore no primeiro uso" || bad "quadro compartilhado antigo sem .gitignore"
 b unshare >/dev/null
+
+# --- one state folder per responsibility ---
+[[ "$(b run-dir "$one" dev)" == "$dir_one/run/dev" && -d "$dir_one/run/dev" ]] && pass "run-dir separa o estado por responsabilidade" || bad "run-dir dev"
+for r in '../x' 'a/b' ''; do [[ "$(rc_of b run-dir "$one" "$r")" == 2 ]] && pass "responsabilidade inválida recusada: '$r'" || bad "aceitou '$r'"; done
+b set "$one" PR "https://example.invalid/pr/7" >/dev/null && grep -qx 'PR: https://example.invalid/pr/7' "$dir_one/CARTAO.md" && pass "cartão guarda o PR" || bad "campo PR"
 
 # --- pipeline-status.sh --run-dir ---
 s() { bash "$STATUS" "$@"; }

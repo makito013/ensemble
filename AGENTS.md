@@ -28,8 +28,8 @@ pipeline; siga o fluxo normal do projeto.
 | Cursor | `/orquestrador quero adicionar login com Google ao projeto` | Skill global (`~/.cursor/skills/`) com `disable-model-invocation: true` no frontmatter — aparece na lista `/`, mas só roda quando chamada explicitamente |
 
 O mesmo vale para `init-project`/`$init-project` e para cada comando auxiliar
-(`orquestrador-atualizar`, `orquestrador-fix`, `orquestrador-init`, `orquestrador-plan`, `orquestrador-pr`,
-`orquestrador-quadro`, `orquestrador-refinamento`, `orquestrador-refinar`, `orquestrador-status`,
+(`orquestrador-ajustar-pr`, `orquestrador-atualizar`, `orquestrador-dev`, `orquestrador-fix`, `orquestrador-init`, `orquestrador-plan`, `orquestrador-pr`,
+`orquestrador-qa`, `orquestrador-quadro`, `orquestrador-refinamento`, `orquestrador-refinar`, `orquestrador-status`,
 `orquestrador-team`, `time-design`) em cada engine. No
 Codex e no Cursor, as skills desses comandos auxiliares são dispatchers finos
 gerados por `scripts/gen-command-dispatchers.sh` a partir de `commands/*.md`:

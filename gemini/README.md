@@ -10,7 +10,7 @@ para o **Antigravity (Google Gemini CLI)**. É a versão paralela à pasta `agen
 
 ## Estrutura
 
-Cada skill é uma pasta com um único `SKILL.md` (36 no total, contando `coding-standards`, a única sempre ativa):
+Cada skill é uma pasta com um único `SKILL.md` (40 no total, contando `coding-standards`, a única sempre ativa):
 
 ```
 gemini/
@@ -26,6 +26,7 @@ gemini/
     ├── refinador/             → fecha o Time de Refinamento (refinamento.json → refinamento.html)
     ├── dev/                   → etapa 7 — implementa o código
     ├── qa/                    → etapa 8 — cria e executa testes
+    ├── qa-navegador/          → testa no navegador cada critério de aceitação
     ├── revisor/               → etapa 9 — revisa o que foi pedido vs. entregue
     ├── seguranca/             → etapa 10 — auditoria de segurança (OWASP)
     │
@@ -39,6 +40,9 @@ gemini/
     ├── orquestrador-refinar/  → só o Time de Refinamento: deixa a tarefa pronta no quadro
     ├── orquestrador-atualizar/ → atualiza a instalação global (GitHub) ou a cópia local de um agente
     ├── orquestrador-refinamento/ → refinamento autônomo: instrução pronta, perguntas no card, linha STATUS=
+    ├── orquestrador-dev/      → desenvolvimento autônomo: do card ao PR aberto
+    ├── orquestrador-qa/       → QA de navegador autônomo, com evidência por critério
+    ├── orquestrador-ajustar-pr/ → aplica os comentários de revisão e conserta a CI de um PR
     ├── orquestrador-quadro/   → quadro de tarefas (feito/em andamento/pronto) e compartilhamento
     ├── grill/                 → interrogador socrático do orquestrador-plan
     │
