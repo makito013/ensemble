@@ -35,10 +35,11 @@
 //
 // Exit codes: 0 ok; 1 cannot read the source; 2 usage; 4 AWS credentials
 // missing or expired.
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
+import { readRegistry, updateRegistry } from './json-registry.mjs';
 
 const fail = (code, message) => {
   console.error(`log-digest: ${message}`);
@@ -65,46 +66,22 @@ while (args.length) {
 
 // --- registry of known errors ------------------------------------------------
 
-function readKnown(file) {
-  if (!file || !existsSync(file)) return {};
-  let known = null;
+const attempt = (action) => {
   try {
-    known = JSON.parse(readFileSync(file, 'utf8'));
-  } catch { /* reported below */ }
-  if (!known || typeof known !== 'object' || Array.isArray(known)) fail(1, `invalid registry ${file}: fix or remove it`);
-  return known;
-}
+    return action();
+  } catch (error) {
+    return fail(1, error.message);
+  }
+};
 
 function record() {
   const [signature, state, ...reference] = rest;
   if (!options.known || !/^[0-9a-f]{10}$/.test(signature ?? '') || !STATES.includes(state)) {
     fail(2, `usage: log-digest.mjs record --known <file.json> <signature> <${STATES.join('|')}> [<reference>]`);
   }
-  mkdirSync(dirname(options.known), { recursive: true });
-  // Several cards may record at once: one writer at a time. A write takes
-  // milliseconds, so a lock older than 5s was left by a dead run.
-  const lock = `${options.known}.lock`;
-  const deadline = Date.now() + 20000;
-  for (;;) {
-    try {
-      closeSync(openSync(lock, 'wx'));
-      break;
-    } catch {
-      if (Date.now() > deadline) fail(1, `cannot lock ${options.known}`);
-      try {
-        if (Date.now() - statSync(lock).mtimeMs > 5000) unlinkSync(lock);
-      } catch { /* released meanwhile */ }
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50 + Math.random() * 50);
-    }
-  }
-  try {
-    const known = readKnown(options.known);
+  attempt(() => updateRegistry(options.known, (known) => {
     known[signature] = { state, ...(reference.length && { ref: reference.join(' ') }), updated: new Date().toISOString() };
-    writeFileSync(`${options.known}.tmp`, `${JSON.stringify(known, null, 2)}\n`);
-    renameSync(`${options.known}.tmp`, options.known);
-  } finally {
-    unlinkSync(lock);
-  }
+  }));
 }
 
 // --- reading -----------------------------------------------------------------
@@ -383,7 +360,7 @@ function digest() {
     });
   }
 
-  const known = readKnown(options.known);
+  const known = attempt(() => readRegistry(options.known));
   const groups = new Map();
   let total = 0;
   let errors = 0;

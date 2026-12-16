@@ -54,7 +54,9 @@ Documentos lidos sob demanda, na instalação global:
 `orquestrador-refinamento:` — instrução pronta, ninguém no chat) e
 `~/agentes-pipeline/agentes/DESENVOLVIMENTO-FLOW.md` (`orquestrador-dev:`,
 `orquestrador-qa:` e `orquestrador-ajustar-pr:`) e
-`~/agentes-pipeline/agentes/ERROS-FLOW.md` (`orquestrador-erros:`).
+`~/agentes-pipeline/agentes/ERROS-FLOW.md` (`orquestrador-erros:`) e
+`~/agentes-pipeline/agentes/CONSELHO-FLOW.md` (`orquestrador-ideias:` e
+`orquestrador-lapidar:`).
 
 **Customização do projeto:** com `AJUSTE=<PERSONA> <caminho>`, o disparo manda
 a skill da etapa ler também esse arquivo, que prevalece; com

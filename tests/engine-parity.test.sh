@@ -41,9 +41,10 @@ has_heading() { headings "$2" | grep -qxF -- "$1"; }
 #   APRENDIZADOS, TEMPLATES    -> read as-is from .agents/ (source-side docs)
 #   QUADRO, REFINAMENTO-FLOW   -> read as-is from .agents/ by gemini/skills/orquestrador
 #   DESENVOLVIMENTO-FLOW       -> read as-is by the autonomous command skills
+#   CONSELHO-FLOW              -> read as-is by the orquestrador-ideias and -lapidar skills
 #   ERROS-FLOW                 -> read as-is by the orquestrador-erros skill
 #   AUTONOMO                   -> read as-is from .agents/ by the autonomous command skills
-DOC_ONLY=" APRENDIZADOS AUTONOMO DESENVOLVIMENTO-FLOW ERROS-FLOW LOCAL MODELOS PIPELINE PLAN-FLOW QUADRO REFINAMENTO-FLOW TEMPLATES TIME-DESIGN-FLOW "
+DOC_ONLY=" APRENDIZADOS AUTONOMO CONSELHO-FLOW DESENVOLVIMENTO-FLOW ERROS-FLOW LOCAL MODELOS PIPELINE PLAN-FLOW QUADRO REFINAMENTO-FLOW TEMPLATES TIME-DESIGN-FLOW "
 
 personas=()
 for f in "$ROOT"/agentes/*.md; do
@@ -126,6 +127,16 @@ REVISOR|revisor|Modo lente (escalas padrão, rigorosa e mega)
 REVISOR|revisor|Modo verificador (fecha a volta)
 REVISOR|revisor|Modo verificação (2ª volta, depois de retrabalho)
 REVISOR|revisor|Bloqueantes da volta anterior
+CONSELHEIRO|conselheiro|Missão
+CONSELHEIRO|conselheiro|As cadeiras
+CONSELHEIRO|conselheiro|Como você pensa
+CONSELHEIRO|conselheiro|Rodada 1: opinião
+CONSELHEIRO|conselheiro|Rodada 2: voto
+CONSELHEIRO|conselheiro|Limites
+MEDIADOR|mediador|Missão
+MEDIADOR|mediador|Como você junta
+MEDIADOR|mediador|O que você entrega
+MEDIADOR|mediador|Limites
 DIAGNOSTICADOR|diagnosticador|Missão
 DIAGNOSTICADOR|diagnosticador|Como você investiga
 DIAGNOSTICADOR|diagnosticador|Como você classifica
