@@ -72,8 +72,8 @@ Precedência, por etapa:
 | Modelo | Quem roda nele |
 |--------|----------------|
 | `haiku` | Triagem mecânica, `/orquestrador-team`, `/orquestrador-status`, `/orquestrador-quadro`, varredura por projeto do `/orquestrador-init` |
-| `sonnet` | Analista, PO, BDD, Designer, TL, Refinador, Dev, QA, QA-Navegador, Revisor rápido (completo), lentes do Revisor, verificador do Revisor fora de `critical`, Segurança fora de `critical`, turnos do Grill e do Orquestrador-Design, especialistas de design (UX, Brand, Copywriter, Acessibilidade, Dev-Design), Avaliador no modo padrão, protótipos do `/orquestrador-plan` |
-| `opus` | Arquiteto (inclusive OPÇÕES do `/orquestrador-plan`), Antecipador (pre-mortem: uma chamada que poupa voltas do Dev), Diagnosticador (causa de erro de produção: uma chamada, e um diagnóstico errado custa um card inteiro), verificador do Revisor em tier `critical`, Segurança em tier `critical`, `DESAFIANTE` e `AVALIADOR` em modo duelo (modo "Me Surpreenda") |
+| `sonnet` | Analista, PO, BDD, Designer, TL, Refinador, Dev, QA, QA-Navegador, Conselheiro, Revisor rápido (completo), lentes do Revisor, verificador do Revisor fora de `critical`, Segurança fora de `critical`, turnos do Grill e do Orquestrador-Design, especialistas de design (UX, Brand, Copywriter, Acessibilidade, Dev-Design), Avaliador no modo padrão, protótipos do `/orquestrador-plan` |
+| `opus` | Arquiteto (inclusive OPÇÕES do `/orquestrador-plan`), Antecipador (pre-mortem: uma chamada que poupa voltas do Dev), Mediador do conselho, Diagnosticador (causa de erro de produção: uma chamada, e um diagnóstico errado custa um card inteiro), verificador do Revisor em tier `critical`, Segurança em tier `critical`, `DESAFIANTE` e `AVALIADOR` em modo duelo (modo "Me Surpreenda") |
 
 - **Escalonamento:** subir um degrau (sonnet → opus) só com motivo
   registrado — ex.: a mesma etapa não convergiu na 2ª volta por limitação

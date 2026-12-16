@@ -166,7 +166,7 @@ regra é o mesmo nas quatro.
 **Cobertura de comandos:** Codex e Cursor têm uma skill para cada comando do
 lado Claude — `orquestrador`, `init-project`, `orquestrador-ajustar-pr`,
 `orquestrador-atualizar`, `orquestrador-dev`, `orquestrador-erros`, `orquestrador-fix`,
-`orquestrador-init`, `orquestrador-plan`, `orquestrador-pr`,
+`orquestrador-ideias`, `orquestrador-init`, `orquestrador-lapidar`, `orquestrador-plan`, `orquestrador-pr`,
 `orquestrador-qa`, `orquestrador-quadro`, `orquestrador-refinamento`, `orquestrador-refinar`, `orquestrador-status`,
 `orquestrador-team` e `time-design` —, todas só por
 invocação explícita (`$<nome>` no Codex, `/<nome>` no Cursor). Exceto
@@ -193,6 +193,7 @@ agentes-pipeline/
 │   ├── ANTECIPADOR.md      ← pre-mortem do plano (Time de Refinamento)
 │   ├── ARQUITETO.md
 │   ├── BDD.md
+│   ├── CONSELHEIRO.md, MEDIADOR.md   ← conselho de ideias
 │   ├── DESIGNER.md
 │   ├── DIAGNOSTICADOR.md
 │   ├── DEV.md
@@ -201,14 +202,15 @@ agentes-pipeline/
 │   ├── REFINADOR.md        ← fecha o Time de Refinamento
 │   ├── MODELOS.md, TIME-DESIGN-FLOW.md, PLAN-FLOW.md,
 │   │   REFINAMENTO-FLOW.md, QUADRO.md, AUTONOMO.md,
-│   │   DESENVOLVIMENTO-FLOW.md, ERROS-FLOW.md,
+│   │   DESENVOLVIMENTO-FLOW.md, ERROS-FLOW.md, CONSELHO-FLOW.md,
 │   │   APRENDIZADOS.md, TEMPLATES.md, LOCAL.md   ← documentos lidos só sob demanda
 │   ├── scripts/            ← agent-local.sh (o que o projeto customiza),
 │   │                         detect-projects.sh, pipeline-status.sh,
 │   │                         review-input.sh, design-snapshot.mjs,
 │   │                         card-worktree.sh, verify.sh, verdict.sh,
 │   │                         pr-feedback.mjs (do cartão ao PR),
-│   │                         log-digest.mjs (erros dos logs),
+│   │                         log-digest.mjs (erros dos logs), council.mjs (votação),
+│   │                         json-registry.mjs (registros compartilhados),
 │   │                         board.sh (quadro), render-refinement.mjs +
 │   │                         refinement-template.html (documento fixo)
 │   ├── PO.md
@@ -238,7 +240,7 @@ agentes-pipeline/
 │
 └── gemini/                 ← formato Antigravity / Gemini CLI
     ├── README.md           ← instruções específicas do Antigravity (árvore completa)
-    └── skills/             ← 42 skills: pipeline, comandos auxiliares,
+    └── skills/             ← 46 skills: pipeline, comandos auxiliares,
                               Time de Design e continuidade
 ```
 
@@ -500,6 +502,25 @@ novos. Fluxo em `agentes/ERROS-FLOW.md`.
 - **Não repete:** o que já foi reportado fica em
   `.agents/erros/conhecidos.json`, e a execução seguinte só traz o que é novo
   ou o que voltou depois de resolvido.
+
+### Conselho de ideias
+
+Quatro vozes (quem usa, negócio, engenharia e um cético) opinam sem se ver e
+votam sem saber de quem é cada ideia. Um script soma os votos e mostra a maior
+discordância. Fluxo em `agentes/CONSELHO-FLOW.md`.
+
+| Comando | O que faz |
+|---------|-----------|
+| `/orquestrador-ideias [foco]` | Analisa o sistema e propõe ideias novas. O que já foi proposto não volta |
+| `/orquestrador-lapidar <ideia>` | Melhora uma ideia sua. A versão original entra na disputa e pode ganhar |
+
+- O resultado é um HTML com as ideias em ordem, as notas e a objeção mais forte
+  de cada voz. Evidência citada é conferida no código; ideia sem nenhuma
+  aparece como opinião.
+- **Nada é desenvolvido**, e card só é criado se a instrução mandar.
+- As notas são de modelos, não de usuários reais: servem para escolher o que
+  investigar, não provam demanda.
+- Custo: 9 chamadas de subagente por sessão.
 
 ### Quadro de tarefas (contexto descentralizado)
 

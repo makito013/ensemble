@@ -16,7 +16,7 @@ No Codex, acione por invocação explícita da skill:
 As skills ficam em `~/.codex/skills/` — `orquestrador`,
 `init-project` e uma por comando auxiliar (`orquestrador-ajustar-pr`,
 `orquestrador-atualizar`, `orquestrador-dev`, `orquestrador-erros`, `orquestrador-fix`,
-`orquestrador-init`, `orquestrador-plan`, `orquestrador-pr`,
+`orquestrador-ideias`, `orquestrador-init`, `orquestrador-lapidar`, `orquestrador-plan`, `orquestrador-pr`,
 `orquestrador-qa`, `orquestrador-quadro`, `orquestrador-refinamento`, `orquestrador-refinar`, `orquestrador-status`,
 `orquestrador-team`, `time-design`) — e todas declaram
 `policy.allow_implicit_invocation: false` em `agents/openai.yaml`: nunca entram
