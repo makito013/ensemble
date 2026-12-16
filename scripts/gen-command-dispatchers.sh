@@ -2,9 +2,9 @@
 # gen-command-dispatchers.sh — generates the thin Codex/Cursor dispatchers for
 # every Claude command in commands/*.md.
 #
-# Each dispatcher only tells the engine to read the installed
-# `.claude/commands/<name>.md` (single source, installed by init-project for
-# every AI) and follow it. Implicit invocation is always locked:
+# Each dispatcher only tells the engine to read the global
+# `~/agentes-pipeline/commands/<name>.md` (single source for every AI and
+# every project) and follow it. Implicit invocation is always locked:
 #   - Codex:  codex/skills/<name>/agents/openai.yaml -> allow_implicit_invocation: false
 #   - Cursor: cursor/skills/<name>/SKILL.md          -> disable-model-invocation: true
 #
@@ -46,8 +46,8 @@ description: $desc Gatilho sempre manual, nunca automático.
 # $n
 
 Dispatcher fino. As instruções deste comando não vivem aqui: elas estão em
-\`.claude/commands/$n.md\`, na raiz deste projeto — instalado pelo
-\`init-project\` para qualquer IA e fonte única, compartilhada por todas.
+\`~/agentes-pipeline/commands/$n.md\`, na instalação global da máquina —
+fonte única, compartilhada por todas as IAs e todos os projetos.
 
 Invocação explícita apenas: \`agents/openai.yaml\` desta skill declara
 \`policy.allow_implicit_invocation: false\`, então ela nunca é injetada no
@@ -55,14 +55,14 @@ contexto por relevância. Só roda quando chamada por \`\$$n\`.
 
 ## O que fazer
 
-1. Leia integralmente \`.claude/commands/$n.md\`. Ignore o frontmatter YAML
+1. Leia integralmente \`~/agentes-pipeline/commands/$n.md\`. Ignore o frontmatter YAML
    (\`description\`, \`argument-hint\`, \`model\`): é metadado do Claude Code.
    Pelo mesmo motivo, onde o corpo mandar passar \`model: "haiku"\`,
    \`"sonnet"\`, \`"opus"\` ou \`claude-*\` a um subagente, não passe: leia
    como nível de esforço e deixe o subagente no modelo desta sessão
-   (\`.agents/MODELOS.md\`, "Fora do Claude Code"). Nunca troque de provedor
+   (\`~/agentes-pipeline/agentes/MODELOS.md\`, "Fora do Claude Code"). Nunca troque de provedor
    por conta própria; só a escolha do usuário muda o modelo
-   (\`.agents/MODELOS.md\`, "Escolha do usuário (passo Modelos)").
+   (\`~/agentes-pipeline/agentes/MODELOS.md\`, "Escolha do usuário (passo Modelos)").
 2. Siga as instruções do corpo desse arquivo, tratando cada \`\$ARGUMENTS\`
    como o texto que o usuário passou junto com a invocação (vazio se ele não
    passou nada).
@@ -70,9 +70,9 @@ contexto por relevância. Só roda quando chamada por \`\$$n\`.
    \`/init-project\`, \`/$n\` …), o equivalente aqui é a skill de mesmo nome
    invocada com \`\$\` (\`\$orquestrador\`, \`\$init-project\`, \`\$$n\` …).
 
-Se \`.claude/commands/$n.md\` não existir, pare e reporte: o pipeline ainda
-não foi instalado (ou está desatualizado) neste projeto (rode \`\$init-project\`
-antes).
+Se \`~/agentes-pipeline/commands/$n.md\` não existir, pare e reporte: a
+instalação global está ausente ou desatualizada nesta máquina (rode o
+\`install.sh\` do repositório do pipeline).
 EOF
 }
 
@@ -95,8 +95,8 @@ disable-model-invocation: true
 # $n
 
 Dispatcher fino. As instruções deste comando não vivem aqui: elas estão em
-\`.claude/commands/$n.md\`, na raiz deste projeto — instalado pelo
-\`init-project\` para qualquer IA e fonte única, compartilhada por todas.
+\`~/agentes-pipeline/commands/$n.md\`, na instalação global da máquina —
+fonte única, compartilhada por todas as IAs e todos os projetos.
 
 \`disable-model-invocation: true\` no frontmatter é intencional: esta skill nunca
 dispara sozinha por relevância de contexto. Ela aparece na lista de \`/\` e só
@@ -104,23 +104,23 @@ roda quando o usuário a chama pelo nome (\`/$n\`).
 
 ## O que fazer
 
-1. Leia integralmente \`.claude/commands/$n.md\`. Ignore o frontmatter YAML
+1. Leia integralmente \`~/agentes-pipeline/commands/$n.md\`. Ignore o frontmatter YAML
    (\`description\`, \`argument-hint\`, \`model\`): é metadado do Claude Code.
    Pelo mesmo motivo, onde o corpo mandar passar \`model: "haiku"\`,
    \`"sonnet"\`, \`"opus"\` ou \`claude-*\` a um subagente, não passe: leia
    como nível de esforço e deixe o subagente no modelo desta sessão
-   (\`.agents/MODELOS.md\`, "Fora do Claude Code"). Nunca troque de provedor
+   (\`~/agentes-pipeline/agentes/MODELOS.md\`, "Fora do Claude Code"). Nunca troque de provedor
    por conta própria; só a escolha do usuário muda o modelo
-   (\`.agents/MODELOS.md\`, "Escolha do usuário (passo Modelos)").
+   (\`~/agentes-pipeline/agentes/MODELOS.md\`, "Escolha do usuário (passo Modelos)").
 2. Siga as instruções do corpo desse arquivo, tratando cada \`\$ARGUMENTS\`
    como o texto que o usuário passou junto com o comando (vazio se ele não
    passou nada).
 3. Onde o arquivo citar outro comando (\`/orquestrador\`, \`/init-project\` …),
    o equivalente aqui é a skill de mesmo nome na lista de \`/\`.
 
-Se \`.claude/commands/$n.md\` não existir, pare e reporte: o pipeline ainda
-não foi instalado (ou está desatualizado) neste projeto (rode \`init-project\`
-antes).
+Se \`~/agentes-pipeline/commands/$n.md\` não existir, pare e reporte: a
+instalação global está ausente ou desatualizada nesta máquina (rode o
+\`install.sh\` do repositório do pipeline).
 EOF
 }
 

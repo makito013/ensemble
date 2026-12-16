@@ -41,7 +41,7 @@ has_heading() { headings "$2" | grep -qxF -- "$1"; }
 #   APRENDIZADOS, TEMPLATES    -> read as-is from .agents/ (source-side docs)
 #   QUADRO, REFINAMENTO-FLOW   -> read as-is from .agents/ by gemini/skills/orquestrador
 #   AUTONOMO                   -> read as-is from .agents/ by the autonomous command skills
-DOC_ONLY=" APRENDIZADOS AUTONOMO MODELOS PIPELINE PLAN-FLOW QUADRO REFINAMENTO-FLOW TEMPLATES TIME-DESIGN-FLOW "
+DOC_ONLY=" APRENDIZADOS AUTONOMO LOCAL MODELOS PIPELINE PLAN-FLOW QUADRO REFINAMENTO-FLOW TEMPLATES TIME-DESIGN-FLOW "
 
 personas=()
 for f in "$ROOT"/agentes/*.md; do

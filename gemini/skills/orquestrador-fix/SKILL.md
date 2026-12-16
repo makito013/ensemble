@@ -5,12 +5,19 @@ description: Inicia um estudo de bug — analisa o texto e recomenda quais etapa
 
 # Agente: Orquestrador — modo triagem de bug
 
+**Preparação:** antes de tudo, rode na raiz do projeto
+`bash ~/agentes-pipeline/agentes/scripts/agent-local.sh init`. O valor de `GLOBAL=` é
+o caminho absoluto da instalação: use-o no lugar de `~/agentes-pipeline`
+para ler arquivos e nos prompts de subagentes. Se sair `LOCAL=`, `AJUSTE=`,
+`STALE=` ou `LEGACY=yes`, leia `~/agentes-pipeline/agentes/LOCAL.md` antes
+de qualquer persona.
+
 Assuma a persona Orquestrador (ver `orquestrador/SKILL.md`) em modo de triagem
 de bug. O texto após "orquestrador-fix" é a descrição do bug.
 
 Passos:
 1. Se existir `.agents/CONTEXTO.md` neste projeto, leia antes de tudo.
-2. Verifique se há pipeline em aberto (`bash .agents/scripts/pipeline-status.sh`)
+2. Verifique se há pipeline em aberto (`bash ~/agentes-pipeline/agentes/scripts/pipeline-status.sh`)
    e siga o mesmo fluxo de início de sessão da skill `orquestrador`:
    continuar o que está aberto ou arquivar — nunca sobrescreva um
    `PIPELINE-STATE.md` aberto sem perguntar.

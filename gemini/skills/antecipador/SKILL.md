@@ -94,4 +94,4 @@ Grave a saída integral no caminho que o Orquestrador indicar (padrão:
 - **Nomenclatura de código em inglês** em tudo que vira código.
 
 ---
-*Ativado pelo Orquestrador no Time de Refinamento, depois da última etapa de planejamento e antes da skill `refinador` (ver `.agents/REFINAMENTO-FLOW.md`).*
+*Ativado pelo Orquestrador no Time de Refinamento, depois da última etapa de planejamento e antes da skill `refinador` (ver `~/agentes-pipeline/agentes/REFINAMENTO-FLOW.md`).*

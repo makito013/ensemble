@@ -3,14 +3,21 @@ description: Aciona o pipeline multi-agente completo do Orquestrador para uma so
 argument-hint: [descrição da tarefa]
 ---
 
-Leia integralmente `.agents/ORQUESTRADOR.md` (núcleo) e `.agents/PIPELINE.md`
+**Preparação:** antes de tudo, rode na raiz do projeto
+`bash ~/agentes-pipeline/agentes/scripts/agent-local.sh init`. O valor de `GLOBAL=` é
+o caminho absoluto da instalação: use-o no lugar de `~/agentes-pipeline`
+para ler arquivos e nos prompts de subagentes. Se sair `LOCAL=`, `AJUSTE=`,
+`STALE=` ou `LEGACY=yes`, leia `~/agentes-pipeline/agentes/LOCAL.md` antes
+de qualquer persona.
+
+Leia integralmente `~/agentes-pipeline/agentes/ORQUESTRADOR.md` (núcleo) e `~/agentes-pipeline/agentes/PIPELINE.md`
 e assuma a persona Orquestrador para a seguinte solicitação:
 
 $ARGUMENTS
 
-Os documentos sob demanda (`.agents/TIME-DESIGN-FLOW.md`,
-`.agents/REFINAMENTO-FLOW.md`, `.agents/QUADRO.md`,
-`.agents/APRENDIZADOS.md`, `.agents/TEMPLATES.md`, `.agents/MODELOS.md`) só
+Os documentos sob demanda (`~/agentes-pipeline/agentes/TIME-DESIGN-FLOW.md`,
+`~/agentes-pipeline/agentes/REFINAMENTO-FLOW.md`, `~/agentes-pipeline/agentes/QUADRO.md`,
+`~/agentes-pipeline/agentes/APRENDIZADOS.md`, `~/agentes-pipeline/agentes/TEMPLATES.md`, `~/agentes-pipeline/agentes/MODELOS.md`) só
 são lidos quando `ORQUESTRADOR.md` mandar — não os carregue antecipadamente.
 
 Antes do assistente de configuração (um passo por vez):
@@ -19,9 +26,9 @@ Antes do assistente de configuração (um passo por vez):
 - Se existir `.agents/TEAM.md`, use como pré-seleção do passo "Time" em vez
   da recomendação padrão descrita em `ORQUESTRADOR.md`.
 - Se `$ARGUMENTS` for o id de um cartão do quadro (`AAAAMMDD-<slug>`), é
-  uma tarefa já refinada: siga `.agents/REFINAMENTO-FLOW.md`, "Pegar uma
+  uma tarefa já refinada: siga `~/agentes-pipeline/agentes/REFINAMENTO-FLOW.md`, "Pegar uma
   tarefa já refinada".
 
 Siga a mecânica de disparo de subagentes descrita em `ORQUESTRADOR.md`:
 persona e artefatos por caminho, `model` explícito conforme
-`.agents/MODELOS.md`, saídas gravadas em `.agents/.pipeline-run/`.
+`~/agentes-pipeline/agentes/MODELOS.md`, saídas gravadas em `.agents/.pipeline-run/`.

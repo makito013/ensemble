@@ -70,15 +70,15 @@ if (( total <= 5171 )); then pass "ORQUESTRADOR+PIPELINE = $total palavras (<= 5
 # --- 5. Documentos sob demanda existem, são referenciados e não duplicados no núcleo ---
 for d in TIME-DESIGN-FLOW PLAN-FLOW APRENDIZADOS TEMPLATES MODELOS; do
   [[ -f "$A/$d.md" ]] && pass "agentes/$d.md existe" || bad "agentes/$d.md não existe"
-  check "$A/PIPELINE.md" ".agents/$d.md" "PIPELINE.md lista $d.md como sob demanda"
+  check "$A/PIPELINE.md" "~/agentes-pipeline/agentes/$d.md" "PIPELINE.md lista $d.md como sob demanda"
 done
-check "$A/ORQUESTRADOR.md" '.agents/TIME-DESIGN-FLOW.md' "ORQUESTRADOR.md diz quando ler TIME-DESIGN-FLOW.md"
-check "$A/ORQUESTRADOR.md" '.agents/APRENDIZADOS.md' "ORQUESTRADOR.md diz quando ler APRENDIZADOS.md"
-check "$A/ORQUESTRADOR.md" '.agents/TEMPLATES.md' "ORQUESTRADOR.md diz quando ler TEMPLATES.md"
-check "$A/ORQUESTRADOR.md" '.agents/MODELOS.md' "ORQUESTRADOR.md diz quando ler MODELOS.md"
-check "$ROOT/commands/time-design.md" '.agents/TIME-DESIGN-FLOW.md' "time-design.md carrega TIME-DESIGN-FLOW.md"
-check "$ROOT/commands/orquestrador-plan.md" '.agents/PLAN-FLOW.md' "orquestrador-plan.md carrega PLAN-FLOW.md"
-check "$ROOT/commands/orquestrador-team.md" '.agents/TEMPLATES.md' "orquestrador-team.md usa TEMPLATES.md"
+check "$A/ORQUESTRADOR.md" '~/agentes-pipeline/agentes/TIME-DESIGN-FLOW.md' "ORQUESTRADOR.md diz quando ler TIME-DESIGN-FLOW.md"
+check "$A/ORQUESTRADOR.md" '~/agentes-pipeline/agentes/APRENDIZADOS.md' "ORQUESTRADOR.md diz quando ler APRENDIZADOS.md"
+check "$A/ORQUESTRADOR.md" '~/agentes-pipeline/agentes/TEMPLATES.md' "ORQUESTRADOR.md diz quando ler TEMPLATES.md"
+check "$A/ORQUESTRADOR.md" '~/agentes-pipeline/agentes/MODELOS.md' "ORQUESTRADOR.md diz quando ler MODELOS.md"
+check "$ROOT/commands/time-design.md" '~/agentes-pipeline/agentes/TIME-DESIGN-FLOW.md' "time-design.md carrega TIME-DESIGN-FLOW.md"
+check "$ROOT/commands/orquestrador-plan.md" '~/agentes-pipeline/agentes/PLAN-FLOW.md' "orquestrador-plan.md carrega PLAN-FLOW.md"
+check "$ROOT/commands/orquestrador-team.md" '~/agentes-pipeline/agentes/TEMPLATES.md' "orquestrador-team.md usa TEMPLATES.md"
 for c in orquestrador-team orquestrador-init orquestrador-status time-design orquestrador-plan; do
   if grep -qE '^Leia (integralmente )?`\.agents/ORQUESTRADOR\.md`' "$ROOT/commands/$c.md"; then
     bad "$c.md ainda carrega o ORQUESTRADOR.md inteiro"

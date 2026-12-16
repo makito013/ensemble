@@ -6,24 +6,24 @@ description: Mostra o quadro de tarefas (feito, em andamento, pronto para pegar 
 # Agente: Orquestrador — modo quadro
 
 Tarefa mecânica: não carregue a skill `orquestrador` inteira. Formato do
-cartão e regras em `.agents/QUADRO.md` (leia só se precisar explicar
+cartão e regras em `~/agentes-pipeline/agentes/QUADRO.md` (leia só se precisar explicar
 algo). Rode tudo na raiz do projeto. O texto após "orquestrador-quadro" é
 a ação (vazio = mostrar o quadro).
 
-- **Vazio:** rode `bash .agents/scripts/board.sh list --remote` e mostre a
+- **Vazio:** rode `bash ~/agentes-pipeline/agentes/scripts/board.sh list --remote` e mostre a
   saída num bloco de código, sem reinterpretar. Acrescente: as tarefas
   `PRONTO` podem ser pegas com `orquestrador: <id>`.
-- **`ver <id>`:** rode `bash .agents/scripts/board.sh show <id>`; se a pasta
+- **`ver <id>`:** rode `bash ~/agentes-pipeline/agentes/scripts/board.sh show <id>`; se a pasta
   do cartão tiver `refinamento.html`, informe o caminho.
 - **`compartilhar`:** explique em 2 linhas o que muda (o quadro vai para
   `.agents-shared/`, versionável; nada sensível nos cartões) e peça
-  confirmação. Confirmado, rode `bash .agents/scripts/board.sh share`. Não
+  confirmação. Confirmado, rode `bash ~/agentes-pipeline/agentes/scripts/board.sh share`. Não
   faça `git add` nem commit: commitar é decisão do usuário.
 - **`descompartilhar`:** peça confirmação e rode
-  `bash .agents/scripts/board.sh unshare`; repasse o aviso do script.
+  `bash ~/agentes-pipeline/agentes/scripts/board.sh unshare`; repasse o aviso do script.
 
-Script ausente → instalação antiga: sugira reinstalar com
-`/init-project --update`. Este modo nunca altera status de cartões nem toca
+Script ausente → a instalação global (`~/agentes-pipeline`) não foi feita
+nesta máquina: diga isso e pare. Este modo nunca altera status de cartões nem toca
 `PIPELINE-STATE.md`.
 
 ---

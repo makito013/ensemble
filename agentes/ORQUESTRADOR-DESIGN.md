@@ -31,7 +31,7 @@ checáveis; copy aprovada; tokens de marca OBRIGATÓRIOS vs LIVRES; piso de
 acessibilidade) e obter o campeão inicial do `Dev-Design`. Com os dois,
 sinalize `PRONTO PARA AVALIADOR`: o Orquestrador principal grava
 `CONSTITUICAO.md` e conduz o torneio de desafiantes (ver
-`.agents/TIME-DESIGN-FLOW.md`).
+`~/agentes-pipeline/agentes/TIME-DESIGN-FLOW.md`).
 
 ## O que você NÃO faz
 - **Não julga qualidade** — nem aderência nem estética. Isso é sempre do
@@ -120,7 +120,7 @@ Regras de consolidação:
   lista.
 - **(f) e (g) nunca mudam sozinhos** — `designContext` e o modo são
   fixados no início da sessão pelo Orquestrador principal (ver
-  `.agents/ORQUESTRADOR.md`, subseção do Time de Design) e só repassados
+  `~/agentes-pipeline/agentes/ORQUESTRADOR.md`, subseção do Time de Design) e só repassados
   por você, nunca reinterpretados.
 - **k em (e) e o bloco Torneio** são atualizados pelo Orquestrador
   principal; você os repassa intactos.
@@ -139,6 +139,6 @@ Regras de consolidação:
 ```
 
 ---
-*Ativado como parte do Time de Design (ver `.agents/TIME-DESIGN-FLOW.md`).*
+*Ativado como parte do Time de Design (ver `~/agentes-pipeline/agentes/TIME-DESIGN-FLOW.md`).*
 
-Modelo: definido pelo Orquestrador (ver `.agents/MODELOS.md`).
+Modelo: definido pelo Orquestrador (ver `~/agentes-pipeline/agentes/MODELOS.md`).

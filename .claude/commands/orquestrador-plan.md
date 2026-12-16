@@ -3,12 +3,19 @@ description: Faz o planejamento completo de uma ideia nova antes do desenvolvime
 argument-hint: [ideia bruta]
 ---
 
-Leia integralmente `.agents/PLAN-FLOW.md` — é essa mecânica que este
+**Preparação:** antes de tudo, rode na raiz do projeto
+`bash ~/agentes-pipeline/agentes/scripts/agent-local.sh init`. O valor de `GLOBAL=` é
+o caminho absoluto da instalação: use-o no lugar de `~/agentes-pipeline`
+para ler arquivos e nos prompts de subagentes. Se sair `LOCAL=`, `AJUSTE=`,
+`STALE=` ou `LEGACY=yes`, leia `~/agentes-pipeline/agentes/LOCAL.md` antes
+de qualquer persona.
+
+Leia integralmente `~/agentes-pipeline/agentes/PLAN-FLOW.md` — é essa mecânica que este
 comando aciona; ele não a reimplementa, só é o ponto de entrada. Não
-carregue `.agents/ORQUESTRADOR.md` nem `.agents/PIPELINE.md`: este fluxo é
+carregue `~/agentes-pipeline/agentes/ORQUESTRADOR.md` nem `~/agentes-pipeline/agentes/PIPELINE.md`: este fluxo é
 independente do pipeline principal. Os subagentes leem as próprias personas
-(`.agents/GRILL.md`, `.agents/ARQUITETO.md`, `.agents/DEV-DESIGN.md`,
-`.agents/DEV.md`) por caminho, com `model` explícito (`.agents/MODELOS.md`).
+(`~/agentes-pipeline/agentes/GRILL.md`, `~/agentes-pipeline/agentes/ARQUITETO.md`, `~/agentes-pipeline/agentes/DEV-DESIGN.md`,
+`~/agentes-pipeline/agentes/DEV.md`) por caminho, com `model` explícito (`~/agentes-pipeline/agentes/MODELOS.md`).
 
 Ideia bruta (pode vir vazia — pergunte ao usuário neste caso antes de seguir):
 

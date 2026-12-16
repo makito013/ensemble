@@ -1,7 +1,7 @@
 # Quadro de tarefas (contexto descentralizado)
 
 Carregado sob demanda: pelo Orquestrador nos marcos do pipeline (tabela
-abaixo) e pelo `/orquestrador-quadro`. Script: `.agents/scripts/board.sh`
+abaixo) e pelo `/orquestrador-quadro`. Script: `~/agentes-pipeline/agentes/scripts/board.sh`
 (determinístico; rode sempre na raiz do projeto).
 
 ## O que é e por quê
@@ -24,7 +24,7 @@ e sabe o que foi decidido, onde, por quê e o que falta.
 | local (padrão) | `.agents/quadro/` | fora do git (`.agents/` é ignorada) |
 | compartilhado | `.agents-shared/` | versionável — o time vê ao dar pull |
 
-- `bash .agents/scripts/board.sh where` → `local|shared <pasta>`.
+- `bash ~/agentes-pipeline/agentes/scripts/board.sh where` → `local|shared <pasta>`.
 - `board.sh share` move o quadro para `.agents-shared/` (com um
   `README.md` para quem não usa o pipeline); `board.sh unshare` traz de
   volta. **Nunca** compartilhe por conta própria: só com pedido explícito
@@ -78,7 +78,7 @@ no cartão vai só o resumo de 1 linha no log.
 | Marco | Comando / edição |
 |-------|------------------|
 | Assistente confirmado | `board.sh new <slug> <título>`; `set Tier`, `set Perfil`; id no `PIPELINE-STATE.md` (`Tarefa do quadro:`) |
-| Refinamento aprovado | ver `.agents/REFINAMENTO-FLOW.md`, "Depois de aprovado" |
+| Refinamento aprovado | ver `~/agentes-pipeline/agentes/REFINAMENTO-FLOW.md`, "Depois de aprovado" |
 | Primeiro disparo do Dev | `set Status em-andamento`, `set Branch <branch atual>` |
 | Fase concluída / volta de retrabalho | `board.sh log <id> "<1 linha>"` + marcar em "Progresso" |
 | Revisão/Segurança rodando | `set Status em-revisao` |

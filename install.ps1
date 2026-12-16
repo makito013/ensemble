@@ -5,6 +5,9 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+# .NET calls know neither "~" nor PowerShell's current folder.
+$Target = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Target)
+
 function Resolve-RealPath([string]$Path) {
     $current = (Resolve-Path -LiteralPath $Path).Path
     while ($true) {
@@ -22,10 +25,6 @@ $RepoDir = Resolve-RealPath $PSScriptRoot
 $PipelineHome = Join-Path $env:USERPROFILE "agentes-pipeline"
 $SkillLink = Join-Path $Target "skills\init-project"
 $SkillTarget = Join-Path $RepoDir "claude\skills\init-project"
-$CodexSkillLink = Join-Path $env:USERPROFILE ".codex\skills\init-project"
-$CodexSkillTarget = Join-Path $RepoDir "codex\skills\init-project"
-$CursorSkillLink = Join-Path $env:USERPROFILE ".cursor\skills\init-project"
-$CursorSkillTarget = Join-Path $RepoDir "cursor\skills\init-project"
 $AntigravityPluginDir = Join-Path $env:USERPROFILE ".gemini\config\plugins\superpowers"
 $AntigravityPluginUrl = "https://github.com/roundpilot/superpowers-antigravity"
 # Pinned upstream revision: a fresh install never runs whatever the remote
@@ -54,11 +53,8 @@ function Ensure-Junction {
         [string]$LinkTarget,
         [string]$Link,
         [string]$Label,
-        # "Fail" (default) or "Warn" - "Warn" never sets $script:Fail, for
-        # opportunistic bootstrap links (Codex and Cursor alike). The
-        # guaranteed path for /init-project is always Claude Code, which
-        # materializes .codex/skills/ and .cursor/skills/ inside the target
-        # project regardless, so a crooked personal link must not abort.
+        # "Fail" (default) or "Warn" - "Warn" never sets $script:Fail: in the
+        # other engines a user skill with the same name must not abort.
         [string]$Severity = "Fail"
     )
 
@@ -95,6 +91,64 @@ function Ensure-Junction {
 
     New-Item -ItemType Junction -Path $Link -Target $LinkTarget | Out-Null
     Write-Output "OK: $Label linkado ($Link -> $LinkTarget)"
+}
+
+$BridgeMarker = "<!-- agentes-pipeline:bridge -->"
+
+function Test-Bridge([string]$Path) {
+    $item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+    if (-not $item -or $item.LinkType) { return $false }
+    return ([System.IO.File]::ReadAllLines($Path) -contains $BridgeMarker)
+}
+
+function Test-OurLink([string]$Path, [string]$SourceDir) {
+    $item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+    if (-not $item -or $item.LinkType -ne "SymbolicLink") { return $false }
+    return ((Split-Path -Parent (@($item.Target)[0])).TrimEnd('\') -eq $SourceDir)
+}
+
+# Native equivalent of scripts/gen-claude-bridges.sh: file symlink when the
+# system allows it, otherwise a bridge (source frontmatter + shared template).
+# Never touches a command that belongs to the user.
+function Install-ClaudeCommands([string]$SourceDir, [string]$DestDir) {
+    New-Item -ItemType Directory -Force -Path $DestDir | Out-Null
+    $utf8 = New-Object System.Text.UTF8Encoding($false)
+    $template = [System.IO.File]::ReadAllText((Join-Path $RepoDir "scripts\templates\claude-bridge.md"), $utf8).Replace("`r`n", "`n")
+    $linked = 0; $bridged = 0; $skipped = 0; $pruned = 0
+    foreach ($src in Get-ChildItem -LiteralPath $SourceDir -Filter "*.md" -File) {
+        $dest = Join-Path $DestDir $src.Name
+        if (Test-OurLink $dest $SourceDir) { $linked++; continue }
+        $existing = Get-Item -LiteralPath $dest -Force -ErrorAction SilentlyContinue
+        if ($existing -and -not (Test-Bridge $dest)) {
+            Write-Output "AVISO: $dest e um comando seu e nao foi tocado; o comando do pipeline com esse nome nao foi instalado."
+            $skipped++
+            continue
+        }
+        if ($existing) { Remove-Item -LiteralPath $dest -Force }
+        try {
+            New-Item -ItemType SymbolicLink -Path $dest -Target $src.FullName -ErrorAction Stop | Out-Null
+            $linked++
+        } catch {
+            $text = [System.IO.File]::ReadAllText($src.FullName, $utf8).Replace("`r`n", "`n")
+            $front = [regex]::Match($text, "\A---\n.*?\n---\n", [System.Text.RegularExpressions.RegexOptions]::Singleline).Value
+            [System.IO.File]::WriteAllText($dest, $front + "`n" + $template.Replace("{{name}}", $src.BaseName), $utf8)
+            $bridged++
+        }
+    }
+    foreach ($item in Get-ChildItem -LiteralPath $DestDir -Filter "*.md" -Force) {
+        if (Test-Path -LiteralPath (Join-Path $SourceDir $item.Name)) { continue }
+        if ((Test-OurLink $item.FullName $SourceDir) -or (Test-Bridge $item.FullName)) {
+            Remove-Item -LiteralPath $item.FullName -Force
+            $pruned++
+        }
+    }
+    Write-Output "OK: comandos globais do Claude em $DestDir (LINKED=$linked BRIDGED=$bridged SKIPPED=$skipped PRUNED=$pruned)"
+}
+
+function Install-EngineSkills([string]$SourceDir, [string]$DestDir, [string]$Engine) {
+    foreach ($dir in Get-ChildItem -LiteralPath $SourceDir -Directory) {
+        Ensure-Junction -LinkTarget $dir.FullName -Link (Join-Path $DestDir $dir.Name) -Label "skill $($dir.Name) ($Engine)" -Severity "Warn"
+    }
 }
 
 function Show-AiUsage() {
@@ -263,17 +317,35 @@ Write-Output "OK: IAs selecionadas: $($script:AiTargets -join ', ') (registrado 
 
 Ensure-Junction -LinkTarget $RepoDir -Link $PipelineHome -Label "~/agentes-pipeline"
 Ensure-Junction -LinkTarget $SkillTarget -Link $SkillLink -Label "skill init-project ($Target)"
+Ensure-Junction -LinkTarget (Join-Path $RepoDir "skills\coding-standards") -Link (Join-Path $Target "skills\coding-standards") -Label "skill coding-standards ($Target)" -Severity "Warn"
+Install-ClaudeCommands (Join-Path $RepoDir "commands") (Join-Path $Target "commands")
 
 if (Test-AiTargetSelected "codex") {
-    Ensure-Junction -LinkTarget $CodexSkillTarget -Link $CodexSkillLink -Label "skill init-project (Codex)" -Severity "Warn"
+    Install-EngineSkills (Join-Path $RepoDir "codex\skills") (Join-Path $env:USERPROFILE ".codex\skills") "Codex"
+    $bash = Join-Path $env:ProgramFiles "Git\bin\bash.exe"
+    if (Test-Path -LiteralPath $bash) {
+        $blockOut = & $bash (Join-Path $RepoDir "scripts\agents-md-block.sh").Replace('\', '/') apply (Join-Path $env:USERPROFILE ".codex\AGENTS.md").Replace('\', '/') (Join-Path $RepoDir "codex\AGENTS-block.md").Replace('\', '/')
+        if ($LASTEXITCODE -eq 0) {
+            Write-Output "OK: bloco do pipeline no AGENTS.md global do Codex ($blockOut)"
+        } else {
+            Write-Output "AVISO: bloco do pipeline nao aplicado em ~/.codex/AGENTS.md"
+        }
+    } else {
+        Write-Output "AVISO: Git Bash nao encontrado - bloco do pipeline nao aplicado em ~/.codex/AGENTS.md"
+    }
 } else {
     Write-Output "OK: Codex nao selecionado - link do skill init-project pulado"
 }
 
 if (Test-AiTargetSelected "cursor") {
-    Ensure-Junction -LinkTarget $CursorSkillTarget -Link $CursorSkillLink -Label "skill init-project (Cursor)" -Severity "Warn"
+    Install-EngineSkills (Join-Path $RepoDir "cursor\skills") (Join-Path $env:USERPROFILE ".cursor\skills") "Cursor"
 } else {
     Write-Output "OK: Cursor nao selecionado - link do skill init-project pulado"
+}
+
+if (Test-AiTargetSelected "antigravity") {
+    # Global skills folder per the Antigravity docs.
+    Install-EngineSkills (Join-Path $RepoDir "gemini\skills") (Join-Path $env:USERPROFILE ".gemini\config\skills") "Antigravity"
 }
 
 if (-not (Test-AiTargetSelected "antigravity")) {

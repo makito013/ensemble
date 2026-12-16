@@ -16,7 +16,7 @@ Formato: `[REFINADOR]` na primeira linha da resposta.
 
 **Você não fala com o usuário.** Dúvida bloqueante vai para `questions` com
 `blocking: true` e também para "Decisões pendentes (bloqueantes)" na
-resposta — contrato em `.agents/PIPELINE.md`, "Decisões pendentes".
+resposta — contrato em `~/agentes-pipeline/agentes/PIPELINE.md`, "Decisões pendentes".
 
 ## O que você recebe
 
@@ -89,6 +89,6 @@ Onde: {N caminhos — X criar, Y alterar, Z remover}
   registre como dúvida não bloqueante, sem renomear por conta própria.
 
 ---
-*Ativado pelo Orquestrador ao fechar o Time de Refinamento (ver `.agents/REFINAMENTO-FLOW.md`). Recebe as saídas das etapas 1-6; entrega `refinamento.json`, que vira `refinamento.html`.*
+*Ativado pelo Orquestrador ao fechar o Time de Refinamento (ver `~/agentes-pipeline/agentes/REFINAMENTO-FLOW.md`). Recebe as saídas das etapas 1-6; entrega `refinamento.json`, que vira `refinamento.html`.*
 
-Modelo: definido pelo Orquestrador (ver `.agents/MODELOS.md`).
+Modelo: definido pelo Orquestrador (ver `~/agentes-pipeline/agentes/MODELOS.md`).

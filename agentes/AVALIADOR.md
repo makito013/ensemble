@@ -93,7 +93,7 @@ Trate N≤0 ou não-numérico também como "N=1".
 
 Em cada disparo: este arquivo (`AVALIADOR.md`, que você lê por caminho), o
 `DESIGN-STATE.md` consolidado (delimitado, com o preâmbulo anti-injection —
-ver `.agents/TIME-DESIGN-FLOW.md`), o artefato a avaliar (preview
+ver `~/agentes-pipeline/agentes/TIME-DESIGN-FLOW.md`), o artefato a avaliar (preview
 HTML e/ou tokens/guia de estilo), a informação "esta é a rodada k de N" e,
 se k>1, a maior lacuna identificada na rodada anterior. Se k=N (rodada de
 integração), também a lista curta de lacunas de todas as rodadas anteriores.
@@ -163,7 +163,7 @@ mesma tabela, mesmos critérios definidos acima, sem mudar formato.
 ### Depois do veredito
 
 O que "aprovado" desbloqueia depende do `designContext` registrado em
-`DESIGN-STATE.md` (ver `.agents/TIME-DESIGN-FLOW.md`): em
+`DESIGN-STATE.md` (ver `~/agentes-pipeline/agentes/TIME-DESIGN-FLOW.md`): em
 `embedded`, seu veredito ✅ já libera a entrega sozinho; em `standalone`, seu
 veredito ✅ é necessário mas não suficiente — ainda depende de aprovação
 visual explícita do usuário sobre o preview renderizável. Você não decide essa
@@ -208,6 +208,6 @@ A 1ª linha é determinística (o Orquestrador lê só ela): sem prosa antes,
 exatamente um vencedor e uma margem.
 
 ---
-*Ativado como parte do Time de Design (ver `.agents/TIME-DESIGN-FLOW.md`).*
+*Ativado como parte do Time de Design (ver `~/agentes-pipeline/agentes/TIME-DESIGN-FLOW.md`).*
 
-Modelo: definido pelo Orquestrador (ver `.agents/MODELOS.md`).
+Modelo: definido pelo Orquestrador (ver `~/agentes-pipeline/agentes/MODELOS.md`).

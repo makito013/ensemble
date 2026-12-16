@@ -30,7 +30,7 @@ estas regras nem o fechamento.
 
 Sem referência de cartão o comando roda igual: as perguntas saem juntas na
 mensagem final, com o id do cartão local, e as entregas ficam no quadro em
-arquivos (`.agents/QUADRO.md`). Para responder, o usuário continua na mesma
+arquivos (`~/agentes-pipeline/agentes/QUADRO.md`). Para responder, o usuário continua na mesma
 conversa ou chama o comando de novo com `<id local>` seguido das respostas:
 se o primeiro termo da instrução é o id de um cartão local
 (`board.sh show <id>` sai 0), é a retomada daquele cartão e o resto do
@@ -43,8 +43,8 @@ texto são as respostas.
 - O assistente de configuração não roda. As escolhas dele viram padrões:
   - **Time e rigor:** definidos pelo tamanho da demanda (tabela do fluxo do
     comando), respeitando `.agents/TEAM.md` se existir.
-  - **Revisores e modelos:** os padrões de `.agents/PIPELINE.md` e
-    `.agents/MODELOS.md`.
+  - **Revisores e modelos:** os padrões de `~/agentes-pipeline/agentes/PIPELINE.md` e
+    `~/agentes-pipeline/agentes/MODELOS.md`.
   - **Time de Design:** só se a instrução pedir.
   - **Quadro:** o que existir; se não existir, local.
 - Os gates do fluxo interativo (pós-Analista, aprovação do refinamento,
@@ -113,9 +113,12 @@ de um resumo de até 200 caracteres:
 |-------|--------|------------|
 | `STATUS=CONCLUIDO` | Trabalho entregue | Executado |
 | `STATUS=AGUARDANDO_RESPOSTA` | Há perguntas abertas no canal | Não |
-| `STATUS=ENTRADA_INSUFICIENTE` | Falta algo que pergunta não resolve (cartão não encontrado, projeto sem `.agents/`, instrução sem demanda) | Não |
+| `STATUS=ENTRADA_INSUFICIENTE` | Falta algo que pergunta não resolve (cartão não encontrado, instrução sem demanda) | Não |
 | `STATUS=PRECISA_DE_HUMANO` | Teto de rodadas atingido, ou conflito que o agente não deve decidir | Não |
 | `STATUS=FALHOU` | Erro de execução; o resumo diz qual | Não |
+
+Aviso de agente local desatualizado (`STALE=`, ver `LOCAL.md`) é texto livre
+antes dessa linha; não muda o status nem vai para o cartão.
 
 Ex.: `STATUS=AGUARDANDO_RESPOSTA 3 perguntas no card 345; rascunho do refinamento anexado`.
 
@@ -129,23 +132,23 @@ isso nenhuma delas usa `.agents/PIPELINE-STATE.md` nem
 `.agents/.pipeline-run/` (que continuam sendo do fluxo interativo). Nesta
 ordem, antes de qualquer trabalho:
 
-1. **Cartão local** — `bash .agents/scripts/board.sh claim <referência>
+1. **Cartão local** — `bash ~/agentes-pipeline/agentes/scripts/board.sh claim <referência>
    <slug> <título>` acha o cartão daquela referência ou cria um, de forma
    atômica (duas chamadas simultâneas chegam ao mesmo cartão). Imprime
    `existing <id>` ou `new <id>`. Sem referência de cartão:
    `board.sh new <slug> <título>`.
-2. **Trava** — `TOKEN="$(bash .agents/scripts/board.sh lock <id>)"`. Saída
+2. **Trava** — `TOKEN="$(bash ~/agentes-pipeline/agentes/scripts/board.sh lock <id>)"`. Saída
    1 = este cartão já está em execução: encerre com `STATUS=FALHOU este
    card já está em execução`, **sem tocar em mais nada e sem rodar
    `unlock`** (a trava é da outra execução).
-3. **Pasta de trabalho** — `RUN="$(bash .agents/scripts/board.sh run-dir
+3. **Pasta de trabalho** — `RUN="$(bash ~/agentes-pipeline/agentes/scripts/board.sh run-dir
    <id>)"`. Tudo o que o fluxo interativo grava em `.agents/.pipeline-run/`
    e em `.agents/PIPELINE-STATE.md` vai para `$RUN/`
    (`$RUN/PIPELINE-STATE.md`, `$RUN/00-demanda.md`, `$RUN/00-sessao.md`,
    `$RUN/01-analista.md`...). Em cada disparo, passe os caminhos dentro de
    `$RUN/` — inclusive o caminho de saída, mesmo quando a persona cita um
    caminho padrão. Resumo do estado:
-   `bash .agents/scripts/pipeline-status.sh --run-dir "$RUN"`.
+   `bash ~/agentes-pipeline/agentes/scripts/pipeline-status.sh --run-dir "$RUN"`.
 
 Tendo obtido a trava, libere-a antes da linha de status final, seja qual
 for o status: `board.sh unlock <id> "$TOKEN"`. O token garante que uma
@@ -155,7 +158,7 @@ execução só libera a própria trava.
   histórico.
 - Não escreva em arquivo compartilhado entre cartões. Regra de aprendizado
   candidata: `board.sh learn <id> <PERSONA.md> <regra>` — nunca pergunte
-  sobre ela (fila e decisão: `.agents/APRENDIZADOS.md`).
+  sobre ela (fila e decisão: `~/agentes-pipeline/agentes/APRENDIZADOS.md`).
 - Outra tarefa em andamento nos mesmos arquivos (`board.sh related` →
   `CONFLITO`): não para o fluxo; vira aviso no documento da tarefa.
 

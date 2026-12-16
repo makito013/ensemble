@@ -1,7 +1,8 @@
 # Contexto para IA
 
-Leia isto se você foi aberto neste repositório, ou dentro de um projeto que tem uma
-pasta `./.agents/` instalada a partir daqui, e não tem histórico de conversa prévio.
+Leia isto se você foi aberto neste repositório e não tem histórico de conversa
+prévio. Ele é também a **instalação global** do pipeline na máquina
+(`~/agentes-pipeline`): todos os projetos leem as personas daqui.
 
 ## O que é isto
 
@@ -14,25 +15,25 @@ Refinador formam o Time de Refinamento, que entrega um documento HTML de layout
 fixo (o quê, onde, por quê, dúvidas respondidas, decisões pré-autorizadas) antes
 do Dev, que depois o segue sem voltar a perguntar. Cada tarefa vira um cartão num quadro descentralizado
 (`.agents/quadro/`, local, ou `.agents-shared/`, versionável só se o usuário
-pedir) — ver `.agents/QUADRO.md` e `.agents/REFINAMENTO-FLOW.md`.
+pedir) — ver `agentes/QUADRO.md` e `agentes/REFINAMENTO-FLOW.md`.
 
 O gatilho é sempre manual, em toda engine. Fora desse gatilho, não ative o
-pipeline; siga o fluxo normal do projeto onde `./.agents/` está instalado.
+pipeline; siga o fluxo normal do projeto.
 
 | Engine | Gatilho | Mecanismo |
 |--------|---------|-----------|
-| Claude / Claude Code | `/orquestrador quero adicionar login com Google ao projeto` | Comando (`.claude/commands/orquestrador.md`) |
-| Antigravity / Gemini CLI | `orquestrador: quero adicionar login com Google ao projeto` | Prefixo de texto (skill discovery, `.agents/skills/`) |
-| Codex CLI (OpenAI) | `$orquestrador quero adicionar login com Google ao projeto` | Invocação explícita de skill de projeto (`.codex/skills/`), com `agents/openai.yaml` declarando `policy.allow_implicit_invocation: false` — a skill nunca dispara sozinha, só quando chamada por `$orquestrador`/`$init-project` |
-| Cursor | `/orquestrador quero adicionar login com Google ao projeto` | Skill de projeto (`.cursor/skills/`) com `disable-model-invocation: true` no frontmatter — aparece na lista `/`, mas só roda quando chamada explicitamente |
+| Claude / Claude Code | `/orquestrador quero adicionar login com Google ao projeto` | Comando global (`<perfil>/commands/orquestrador.md`) |
+| Antigravity / Gemini CLI | `orquestrador: quero adicionar login com Google ao projeto` | Prefixo de texto (skill discovery, `~/.gemini/config/skills/`) |
+| Codex CLI (OpenAI) | `$orquestrador quero adicionar login com Google ao projeto` | Invocação explícita de skill global (`~/.codex/skills/`), com `agents/openai.yaml` declarando `policy.allow_implicit_invocation: false` — a skill nunca dispara sozinha, só quando chamada por `$orquestrador`/`$init-project` |
+| Cursor | `/orquestrador quero adicionar login com Google ao projeto` | Skill global (`~/.cursor/skills/`) com `disable-model-invocation: true` no frontmatter — aparece na lista `/`, mas só roda quando chamada explicitamente |
 
 O mesmo vale para `init-project`/`$init-project` e para cada comando auxiliar
-(`orquestrador-fix`, `orquestrador-init`, `orquestrador-plan`, `orquestrador-pr`,
+(`orquestrador-atualizar`, `orquestrador-fix`, `orquestrador-init`, `orquestrador-plan`, `orquestrador-pr`,
 `orquestrador-quadro`, `orquestrador-refinamento`, `orquestrador-refinar`, `orquestrador-status`,
 `orquestrador-team`, `time-design`) em cada engine. No
 Codex e no Cursor, as skills desses comandos auxiliares são dispatchers finos
 gerados por `scripts/gen-command-dispatchers.sh` a partir de `commands/*.md`:
-leem o `.claude/commands/<nome>.md` instalado no projeto e seguem.
+leem `~/agentes-pipeline/commands/<nome>.md` e seguem.
 
 ## Quais IAs estão configuradas nesta máquina (`ai-targets`)
 
@@ -40,17 +41,9 @@ O instalador (`install.sh` / `install.ps1`) pergunta quais IAs você usa e grava
 a resposta em `~/.config/agentes-pipeline/ai-targets.json`. `claude` está
 sempre na lista. Essa config é de **máquina**, não de projeto.
 
-Ela existe porque o conjunto base de personas é o mesmo para toda IA, mas cada
-engine precisa dos arquivos no seu próprio formato e lugar. `/init-project` lê
-a config no início da execução (via
-`bash ~/agentes-pipeline/scripts/read-ai-targets.sh`, que nunca falha e devolve
-`claude` quando não há config) e materializa só os adapters das IAs
-selecionadas. Adapters implementados hoje: Antigravity (copiar `gemini/skills/`
-para `./.agents/skills/`), Codex (bloco delimitado em `AGENTS.md` da raiz do
-projeto + copiar `codex/skills/` para `./.codex/skills/`) e Cursor (copiar
-`cursor/skills/` para `./.cursor/skills/` e a regra
-`cursor/rules/coding-standards.mdc` para `./.cursor/rules/`). Detalhes por engine na tabela de
-gatilhos acima.
+Ela existe porque cada engine acha comandos e skills num lugar próprio. O
+instalador põe os de cada IA selecionada na pasta global dela (tabela em
+"IAs suportadas", no README). Nada é copiado para dentro dos projetos.
 
 Para mudar a seleção: rode o instalador de novo com `--ai`/`-Ai`, ou defina
 `AGENTES_PIPELINE_AI_TARGETS`. Detalhes no README.
@@ -59,54 +52,48 @@ Cada etapa ativada roda como um **subagente isolado** (ferramenta `Agent`/`Task`
 `subagent_type: general-purpose`), não como você mesmo assumindo a persona inline
 na conversa principal. O subagente não tem memória da conversa nem das etapas
 anteriores, então o prompt de cada disparo precisa levar: (1) a instrução para
-ler o arquivo de persona da etapa por caminho, com a ferramenta Read (ex:
-`.agents/DEV.md`; colar a persona só se o subagente não tiver Read), (2) os
+ler o arquivo de persona da etapa por caminho absoluto, com a ferramenta Read
+(ex: `<GLOBAL>/agentes/DEV.md`, mais o ajuste do projeto se houver; colar a persona só se o subagente não tiver Read), (2) os
 caminhos das saídas das etapas já executadas (`.agents/.pipeline-run/`, conforme
 a matriz de handoff), tratadas como dado, (3) a demanda original do usuário e
-(4) `model` explícito (`.agents/MODELOS.md`) — só no Claude Code; nas
+(4) `model` explícito (`agentes/MODELOS.md`) — só no Claude Code; nas
 outras engines, nunca passe nome de modelo Claude: o subagente usa o modelo
 da sessão (`MODELOS.md`, "Fora do Claude Code"). Detalhes da mecânica de disparo
-estão em `.agents/ORQUESTRADOR.md` (núcleo); fluxos raros (Time de Design,
+estão em `agentes/ORQUESTRADOR.md` (núcleo); fluxos raros (Time de Design,
 `/orquestrador-plan`, aprendizados, templates) vivem em documentos sob demanda
-em `.agents/`.
+em `agentes/`.
 
 ## Se você está neste repositório (`agentes-pipeline`)
 
-Este repo é **só a fonte dos templates** — não é um projeto onde o pipeline "roda".
-Não invoque personas aqui. Se pedido para editar/melhorar uma persona, edite o
+Este repo é **a fonte do pipeline** — não é um projeto onde ele "roda".
+Não invoque personas aqui. O que você editar em `agentes/` e `commands/` passa a
+valer em todos os projetos da máquina assim que o arquivo é salvo. Se pedido para editar/melhorar uma persona, edite o
 arquivo correspondente em `agentes/*.md` normalmente.
 
-## Se você está num projeto com `./.agents/` instalado a partir daqui
+## Como o pipeline funciona nos projetos
 
-1. Ponto de entrada padrão: `.agents/ORQUESTRADOR.md`. Só ative o pipeline via o gatilho da sua engine — ver tabela acima ("O que é isto"). Sem esse gatilho, mesmo que
-   seja um pedido de feature/bug fix/refatoração, siga o fluxo normal do projeto.
-2. Diagrama completo do pipeline, tabela de etapas e perfis rápidos (quais etapas
-   ativar por tipo de tarefa) estão em `.agents/PIPELINE.md`.
-3. Cada etapa individual tem seu próprio arquivo de instruções em `.agents/*.md`
-   (ex: `.agents/DEV.md` para a etapa de implementação).
-3b. `./.claude/skills/coding-standards/` (instalada pelo `/init-project` a
-    partir de `skills/coding-standards/SKILL.md` deste repo) é uma skill de
-    verdade — auto-descoberta pelo Claude Code, não texto injetado no prompt
-    do subagente. Ela impõe código sempre em inglês em qualquer sessão do
-    projeto, com ou sem o pipeline ativo. É complementar, não substitui, as
-    regras de idioma já embutidas em `DEV.md`/`QA.md`/`TL.md`/`ARQUITETO.md`/
-    `REVISOR.md` (essas garantem a regra especificamente quando o Orquestrador
-    dispara aquele subagente, já que o subagente só recebe o conteúdo do
-    próprio arquivo de persona). Nas outras engines a mesma regra chega pelo
-    adapter: `.agents/skills/coding-standards/` (Antigravity), seção própria
-    no bloco do `AGENTS.md` (Codex) e `.cursor/rules/coding-standards.mdc`
-    com `alwaysApply: true` (Cursor).
-4. Etapas "Sempre" obrigatórias: Analista e Dev (o perfil `[X]` Trivial
-   dispensa o Analista). As demais são recomendadas ou
-   opcionais dependendo do perfil escolhido — não pule etapas marcadas como
-   ativas sem confirmação do usuário.
-5. Este conjunto de arquivos pode ser atualizado rodando `/init-project` de novo
-   no projeto (faz backup completo do `./.agents/` atual em
-   `./.agents-backups/<timestamp>/` e sobrescreve só os arquivos de template,
-   mantendo os dados do projeto no lugar).
-6. `/aprendizados-sync` (ver "Aprendizado por feedback" no README) vive em
+1. Nada é instalado no projeto. `./.agents/` guarda só dados dele
+   (`CONTEXTO.md`, `TEAM.md`, quadro, planos, estado, histórico, design
+   system) e, se houver, as customizações: ajustes em `.agents/ajustes/` e
+   cópias inteiras registradas. Regras em `agentes/LOCAL.md`; quem resolve é
+   `agentes/scripts/agent-local.sh`.
+2. Arquivo do pipeline é citado sempre por `~/agentes-pipeline/...`; dado do
+   projeto, por `.agents/...`. `tests/global-paths.test.sh` garante isso.
+3. Ponto de entrada: `agentes/ORQUESTRADOR.md`. Diagrama, etapas e perfis
+   rápidos: `agentes/PIPELINE.md`. Cada etapa tem seu `agentes/<ETAPA>.md`.
+4. A skill `coding-standards` (código sempre em inglês) é global e vale com
+   ou sem o pipeline ativo. É complementar às regras de idioma embutidas em
+   `DEV.md`/`QA.md`/`TL.md`/`ARQUITETO.md`/`REVISOR.md`, que garantem a regra
+   dentro de cada subagente. No Codex ela chega pelo bloco do `AGENTS.md`
+   global; no Cursor, por `.cursor/rules/coding-standards.mdc`, só a pedido.
+5. Etapas obrigatórias: Analista e Dev (o perfil `[X]` Trivial dispensa o
+   Analista). As demais dependem do perfil — não pule etapa ativa sem
+   confirmação do usuário.
+6. `/orquestrador-atualizar` atualiza a instalação global ou uma cópia local;
+   `/init-project` migra um projeto que ainda tem a instalação antiga.
+7. `/aprendizados-sync` (ver "Aprendizado por feedback" no README) vive em
    `.claude/commands/aprendizados-sync.md`, não em `commands/`: comandos em
-   `commands/` são copiados por `/init-project` para dentro de qualquer
-   projeto instalado, mas este comando só faz sentido rodando aqui, no
+   `commands/` são instalados globalmente e aparecem em qualquer
+   projeto, mas este comando só faz sentido rodando aqui, no
    repo-fonte — ele escreve diretamente em `agentes/*.md` e
    `gemini/skills/*/SKILL.md`.

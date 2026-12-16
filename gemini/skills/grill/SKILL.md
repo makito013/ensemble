@@ -140,4 +140,4 @@ determinístico de primeira linha do marcador de conclusão acima: o comando
 ---
 *Ativado como parte da skill `orquestrador-plan` — nunca pelo usuário diretamente.*
 
-Modelo: definido pelo Orquestrador (ver `.agents/MODELOS.md`).
+Modelo: definido pelo Orquestrador (ver `~/agentes-pipeline/agentes/MODELOS.md`).

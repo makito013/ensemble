@@ -34,7 +34,7 @@ check "$ROOT/agentes/PIPELINE.md" '### Suposições adotadas' "PIPELINE.md: seç
 
 # --- Stage personas point to the contract (Claude) and to the orquestrador skill (Gemini) ---
 for p in ANALISTA PO ARQUITETO BDD DESIGNER TL DEV QA; do
-  check "$ROOT/agentes/$p.md" '`.agents/PIPELINE.md`, "Decisões pendentes"' "$p.md aponta para o contrato"
+  check "$ROOT/agentes/$p.md" '`~/agentes-pipeline/agentes/PIPELINE.md`, "Decisões pendentes"' "$p.md aponta para o contrato"
 done
 for s in analista po arquiteto bdd designer tl dev qa; do
   check "$G/$s/SKILL.md" 'contrato na skill `orquestrador`, "Decisões pendentes"' "gemini $s aponta para o contrato"

@@ -42,7 +42,7 @@ for f in "$A/DESAFIANTE.md" "$G/desafiante/SKILL.md"; do
   check "$f" 'candidato-r<k>.html' "$(basename "$(dirname "$f")")/$(basename "$f"): caminho do candidato"
   check "$f" 'prefers-reduced-motion' "$(basename "$(dirname "$f")")/$(basename "$f"): piso de movimento"
 done
-check "$A/DESAFIANTE.md" 'Modelo: definido pelo Orquestrador (ver `.agents/MODELOS.md`).' "DESAFIANTE.md tem o rodapé de modelo"
+check "$A/DESAFIANTE.md" 'Modelo: definido pelo Orquestrador (ver `~/agentes-pipeline/agentes/MODELOS.md`).' "DESAFIANTE.md tem o rodapé de modelo"
 check "$G/desafiante/SKILL.md" 'name: desafiante' "gemini desafiante tem frontmatter name"
 
 # --- AVALIADOR: modo duelo, header determinístico, crítica do campeão ---
@@ -71,7 +71,7 @@ for f in "$A/TIME-DESIGN-FLOW.md" "$G/orquestrador/SKILL.md"; do
 done
 check "$A/TIME-DESIGN-FLOW.md" 'DESAFIANTE' "TIME-DESIGN-FLOW.md lista o Desafiante"
 check "$A/MODELOS.md" 'modo duelo sempre rodam em Opus' "MODELOS.md: modelo do torneio"
-check "$A/ORQUESTRADOR.md" '.agents/TIME-DESIGN-FLOW.md' "ORQUESTRADOR.md (núcleo) manda ler o fluxo do Time de Design"
+check "$A/ORQUESTRADOR.md" '~/agentes-pipeline/agentes/TIME-DESIGN-FLOW.md' "ORQUESTRADOR.md (núcleo) manda ler o fluxo do Time de Design"
 
 # --- ORQUESTRADOR-DESIGN: modo e artefatos no DESIGN-STATE, estado íntegro ---
 for f in "$A/ORQUESTRADOR-DESIGN.md" "$G/orquestrador-design/SKILL.md"; do
@@ -93,7 +93,7 @@ else
   fail=1
 fi
 
-# --- Script do portão: sintaxe válida e rastreado pelo --update ---
+# --- Script do portão: sintaxe válida ---
 if command -v node >/dev/null 2>&1; then
   if node --check "$A/scripts/design-snapshot.mjs"; then
     echo "PASS: node --check design-snapshot.mjs"
@@ -105,15 +105,4 @@ else
   echo "FAIL: node não encontrado para validar design-snapshot.mjs"
   fail=1
 fi
-# init-manifest-diff.sh installs design-snapshot.mjs into the project
-tmp_install="$(mktemp -d)"
-bash "$ROOT/scripts/init-manifest-diff.sh" install "$tmp_install" "$ROOT/agentes" "$ROOT/commands" "$ROOT/skills" >/dev/null 2>&1
-if [[ -f "$tmp_install/.agents/scripts/design-snapshot.mjs" ]]; then
-  echo "PASS: init-manifest-diff.sh instala design-snapshot.mjs"
-else
-  echo "FAIL: init-manifest-diff.sh não instala design-snapshot.mjs"
-  fail=1
-fi
-rm -rf "$tmp_install"
-
 exit $fail

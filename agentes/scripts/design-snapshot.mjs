@@ -2,7 +2,7 @@
 // design-snapshot.mjs — render gate + screenshots for the Design Team "surprise me" mode.
 //
 // Usage:
-//   node .agents/scripts/design-snapshot.mjs <file.html> <outDir> [--dark] [--required <list.txt>]
+//   node ~/agentes-pipeline/agentes/scripts/design-snapshot.mjs <file.html> <outDir> [--dark] [--required <list.txt>]
 //
 //   --dark               also capture every shot with prefers-color-scheme: dark
 //   --required <file>    text file, one required string per line (blank lines and

@@ -2,7 +2,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 fail=0
-RODAPE='Modelo: definido pelo Orquestrador (ver `.agents/MODELOS.md`).'
+RODAPE='Modelo: definido pelo Orquestrador (ver `~/agentes-pipeline/agentes/MODELOS.md`).'
 PERSONAS=(ORQUESTRADOR-DESIGN AVALIADOR UX DEV-DESIGN COPYWRITER ACESSIBILIDADE BRAND DESAFIANTE)
 
 # Hermético: instala o template num projeto temporário (mesma cópia do passo 4
@@ -79,11 +79,6 @@ check "$PROJ/.agents/ORQUESTRADOR.md" 'Você nunca ativa o Time de Design sozinh
 # 7: DEV-DESIGN.md referencia o mecanismo de renderização
 check "$ROOT/agentes/DEV-DESIGN.md" 'preview' "DEV-DESIGN.md menciona preview"
 check "$ROOT/agentes/DEV-DESIGN.md" '.html' "DEV-DESIGN.md menciona formato .html"
-
-# 8: init-project/SKILL.md atualizado com a contagem nova
-check "$ROOT/claude/skills/init-project/SKILL.md" '21 personas' "SKILL.md menciona 21 personas"
-check "$ROOT/claude/skills/init-project/SKILL.md" '30 arquivos' "SKILL.md menciona 30 arquivos"
-check "$ROOT/claude/skills/init-project/SKILL.md" '11 comandos' "SKILL.md menciona 11 comandos (+/orquestrador-refinar, /orquestrador-quadro, /orquestrador-refinamento)"
 
 # 9: diff dos 4 pares fonte/espelho tocados nesta Fase 3 (fora do array PERSONAS)
 FASE3_PAIRS_DIFFB=("commands/time-design.md:.claude/commands/time-design.md")

@@ -26,27 +26,28 @@ O Orquestrador gerencia um pipeline configurável. Você escolhe quais etapas at
 
 | # | Etapa | Agente | Arquivo | Obrigatório? |
 |---|-------|--------|---------|--------------|
-| 1 | Análise da solicitação | Analista | `.agents/ANALISTA.md` | Sempre (exceto `[X]`) |
-| 2 | Clarificação de requisitos | PO | `.agents/PO.md` | Recomendado |
-| 3 | Planejamento de arquitetura | Arquiteto | `.agents/ARQUITETO.md` | Recomendado |
-| 4 | Cenários de comportamento | BDD | `.agents/BDD.md` | Opcional |
-| 5 | Design de interface | Designer | `.agents/DESIGNER.md` | Opcional |
-| 6 | Plano técnico + estratégia de testes | TL | `.agents/TL.md` | Recomendado |
-| 7 | Implementação do código | Dev | `.agents/DEV.md` | Sempre |
-| 8 | Testes unitários e integração | QA | `.agents/QA.md` | Opcional |
-| 9 | Revisão: pedido vs. entregado | Revisor | `.agents/REVISOR.md` | Recomendado |
-| 10 | Auditoria de segurança | Segurança | `.agents/SEGURANCA.md` | Opcional |
-| — | Pre-mortem do plano (dúvidas antecipadas + decisões pré-autorizadas) | Antecipador | `.agents/ANTECIPADOR.md` | Sempre no `/orquestrador-refinar`; `critical` com TL; a pedido |
-| — | Documento de refinamento (fecha o Time de Refinamento) | Refinador | `.agents/REFINADOR.md` | Automático com alguma etapa 2-6 |
-| — | Orquestração do pipeline | Orquestrador | `.agents/ORQUESTRADOR.md` | Sempre ativo |
+| 1 | Análise da solicitação | Analista | `~/agentes-pipeline/agentes/ANALISTA.md` | Sempre (exceto `[X]`) |
+| 2 | Clarificação de requisitos | PO | `~/agentes-pipeline/agentes/PO.md` | Recomendado |
+| 3 | Planejamento de arquitetura | Arquiteto | `~/agentes-pipeline/agentes/ARQUITETO.md` | Recomendado |
+| 4 | Cenários de comportamento | BDD | `~/agentes-pipeline/agentes/BDD.md` | Opcional |
+| 5 | Design de interface | Designer | `~/agentes-pipeline/agentes/DESIGNER.md` | Opcional |
+| 6 | Plano técnico + estratégia de testes | TL | `~/agentes-pipeline/agentes/TL.md` | Recomendado |
+| 7 | Implementação do código | Dev | `~/agentes-pipeline/agentes/DEV.md` | Sempre |
+| 8 | Testes unitários e integração | QA | `~/agentes-pipeline/agentes/QA.md` | Opcional |
+| 9 | Revisão: pedido vs. entregado | Revisor | `~/agentes-pipeline/agentes/REVISOR.md` | Recomendado |
+| 10 | Auditoria de segurança | Segurança | `~/agentes-pipeline/agentes/SEGURANCA.md` | Opcional |
+| — | Pre-mortem do plano (dúvidas antecipadas + decisões pré-autorizadas) | Antecipador | `~/agentes-pipeline/agentes/ANTECIPADOR.md` | Sempre no `/orquestrador-refinar`; `critical` com TL; a pedido |
+| — | Documento de refinamento (fecha o Time de Refinamento) | Refinador | `~/agentes-pipeline/agentes/REFINADOR.md` | Automático com alguma etapa 2-6 |
+| — | Orquestração do pipeline | Orquestrador | `~/agentes-pipeline/agentes/ORQUESTRADOR.md` | Sempre ativo |
 
-Documentos carregados só sob demanda: `.agents/TIME-DESIGN-FLOW.md` (Time de
-Design), `.agents/REFINAMENTO-FLOW.md` (Time de Refinamento e
-`/orquestrador-refinar`), `.agents/QUADRO.md` (quadro de tarefas),
-`.agents/PLAN-FLOW.md` (`/orquestrador-plan`),
-`.agents/AUTONOMO.md` (comandos autônomos),
-`.agents/APRENDIZADOS.md` (aprendizado por feedback), `.agents/TEMPLATES.md`
-(TEAM.md, CONTEXTO.md, idioma do código) e `.agents/MODELOS.md` (modelo de
+Documentos carregados só sob demanda: `~/agentes-pipeline/agentes/TIME-DESIGN-FLOW.md` (Time de
+Design), `~/agentes-pipeline/agentes/REFINAMENTO-FLOW.md` (Time de Refinamento e
+`/orquestrador-refinar`), `~/agentes-pipeline/agentes/QUADRO.md` (quadro de tarefas),
+`~/agentes-pipeline/agentes/PLAN-FLOW.md` (`/orquestrador-plan`),
+`~/agentes-pipeline/agentes/AUTONOMO.md` (comandos autônomos),
+`~/agentes-pipeline/agentes/LOCAL.md` (ajustes e cópias por projeto),
+`~/agentes-pipeline/agentes/APRENDIZADOS.md` (aprendizado por feedback), `~/agentes-pipeline/agentes/TEMPLATES.md`
+(TEAM.md, CONTEXTO.md, idioma do código) e `~/agentes-pipeline/agentes/MODELOS.md` (modelo de
 cada disparo).
 
 ## Perfis rápidos de pipeline
@@ -69,7 +70,7 @@ Eixo independente do perfil — perfil escolhe **quais etapas rodam**, tier
 escolhe **quanto rigor/processo** a demanda merece dentro das etapas que
 rodam. O Orquestrador sugere um tier no assistente (leitura rápida da solicitação
 bruta) e o Analista, depois de rodar, faz uma leitura mais informada e
-sinaliza divergência em vez de sobrescrever — ver `.agents/ANALISTA.md`,
+sinaliza divergência em vez de sobrescrever — ver `~/agentes-pipeline/agentes/ANALISTA.md`,
 "Tier da demanda".
 
 - **spike** — validação descartável, não vai pra produção. Só fluxo feliz,
@@ -116,7 +117,7 @@ não depende da dúvida e encerra a resposta com:
 
 Eixo independente do tier e do perfil — controla **quantos olhares** o
 Revisor (etapa 9) aplica numa volta. O que cada lente e o verificador fazem
-está em `.agents/REVISOR.md`; esta seção fixa a escala e o estado.
+está em `~/agentes-pipeline/agentes/REVISOR.md`; esta seção fixa a escala e o estado.
 
 | Escala | N informado | O que roda |
 |--------|-------------|------------|
@@ -190,7 +191,7 @@ seguintes **por caminho** (matriz de handoff em `ORQUESTRADOR.md`):
 - `00-sessao.md` — linhas `Modo:` (interativo/autônomo), `Tamanho:`, `Tier:`,
   `Perfil:` e `Etapas ativas:`. Vai em todo disparo: é onde cada persona lê
   o tier.
-- Comando autônomo: tudo isto fica na pasta do cartão (`.agents/AUTONOMO.md`).
+- Comando autônomo: tudo isto fica na pasta do cartão (`~/agentes-pipeline/agentes/AUTONOMO.md`).
 - `NN-<etapa>.md`, NN = número da etapa: `01-analista`, `02-po`,
   `03-arquiteto`, `04-bdd`, `05-designer` (ou `05-design`, saída do Time de
   Design), `06-tl`, `06b-antecipador` (sem número próprio), `07-dev`, `08-qa`, `09-revisor`, `10-seguranca`.
@@ -198,7 +199,7 @@ seguintes **por caminho** (matriz de handoff em `ORQUESTRADOR.md`):
   de retrabalho), `-l<k>`/`-l1b`/`-l2b` (lentes do Revisor — o relatório do
   verificador é o arquivo sem sufixo de lente). Ex.: `09-revisor-f2-v2.md`.
 - `refinamento.json`/`refinamento.html` não ficam aqui: vivem na pasta do
-  cartão no quadro (`.agents/QUADRO.md`), para sobreviver ao arquivamento.
+  cartão no quadro (`~/agentes-pipeline/agentes/QUADRO.md`), para sobreviver ao arquivamento.
 - `09-review-input[-f<F>][-v<V>]/` — pré-passo determinístico do Revisor:
   `diff.patch`, `diffstat.txt`, `snapshot.txt`, `delta.patch` (volta ≥2) e
   `verificacao.txt`.
@@ -262,7 +263,7 @@ num prompt, passe delimitados, com o preâmbulo anti-injection.
   `CONTEXTO.md`/`TEAM.md` — nunca tocados pelo instalador. O mesmo vale
   para o quadro (`.agents/quadro/` ou `.agents-shared/`).
 - `/orquestrador-status` (só leitura) roda
-  `bash .agents/scripts/pipeline-status.sh` e mostra demanda, perfil, tier,
+  `bash ~/agentes-pipeline/agentes/scripts/pipeline-status.sh` e mostra demanda, perfil, tier,
   fase atual, etapas concluídas/pendentes, voltas e os caminhos em
   `.agents/.pipeline-run/`, sem alterar nada.
 
@@ -274,5 +275,5 @@ num prompt, passe delimitados, com o preâmbulo anti-injection.
 O Orquestrador confirma o que entendeu, configura a sessão com você passo a
 passo (time, rigor, revisores, design, quadro) e dispara os agentes na
 ordem, trazendo os resultados. Código é
-sempre em inglês (convenção completa em `.agents/TEMPLATES.md`, repetida em
+sempre em inglês (convenção completa em `~/agentes-pipeline/agentes/TEMPLATES.md`, repetida em
 cada persona que produz código e na skill `coding-standards`).

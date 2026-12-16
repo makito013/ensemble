@@ -25,12 +25,6 @@ jobs:
         with:
           node-version: '22'
 
-      # Some suites (e.g. tests/time-design.test.sh) check the INSTALLED copies
-      # under ./.agents/, which is gitignored. Materialize them the same way
-      # /init-project does, using the deterministic installer script.
-      - name: Install pipeline templates into the checkout
-        run: bash scripts/init-manifest-diff.sh install "$PWD" "$PWD/agentes" "$PWD/commands" "$PWD/skills"
-
       - name: Run all *.test.sh
         run: bash tests/run-all.sh
 

@@ -104,17 +104,13 @@ check "$CODEX/AGENTS-block.md" 'gatilho é sempre manual' \
 check "$CODEX/AGENTS-block.md" 'allow_implicit_invocation' \
   "codex/AGENTS-block.md explica a trava para quem lê o AGENTS.md do projeto"
 
-# --- init-project: o passo 7b precisa levar o yaml junto -------------------
+# --- the installer links the whole folder of each skill --------------------
 
-# Se o passo de cópia falar só de SKILL.md, o openai.yaml nunca chega no
-# projeto instalado e a trava some sem nenhum sinal.
-INIT="$ROOT/claude/skills/init-project/SKILL.md"
-check "$INIT" 'agents/openai.yaml' \
-  "init-project/SKILL.md manda copiar também agents/openai.yaml (subpasta de cada skill)"
-check "$INIT" 'agents-md-block\.sh apply' \
-  "init-project/SKILL.md aplica o bloco do AGENTS.md via script determinístico"
-check "$INIT" '\.cursor/skills/' "init-project/SKILL.md materializa .cursor/skills/"
-check "$INIT" '\.codex/skills/' "init-project/SKILL.md materializa .codex/skills/"
+# Linking (not copying SKILL.md alone) is what carries agents/openai.yaml, the
+# lock against implicit invocation.
+check "$ROOT/install.sh" 'link_engine_skills ".REPO_DIR/codex/skills"' "install.sh liga as skills do Codex"
+check "$ROOT/install.sh" 'link_engine_skills ".REPO_DIR/cursor/skills"' "install.sh liga as skills do Cursor"
+check "$ROOT/install.sh" 'agents-md-block\.sh" apply' "install.sh aplica o bloco global via script determinístico"
 
 # --- finais de linha: nenhum arquivo do adapter pode ter CRLF ---------------
 

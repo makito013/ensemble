@@ -5,13 +5,20 @@ description: Roda só o Time de Refinamento — planeja uma demanda, antecipa os
 
 # Agente: Orquestrador — modo só refinamento
 
+**Preparação:** antes de tudo, rode na raiz do projeto
+`bash ~/agentes-pipeline/agentes/scripts/agent-local.sh init`. O valor de `GLOBAL=` é
+o caminho absoluto da instalação: use-o no lugar de `~/agentes-pipeline`
+para ler arquivos e nos prompts de subagentes. Se sair `LOCAL=`, `AJUSTE=`,
+`STALE=` ou `LEGACY=yes`, leia `~/agentes-pipeline/agentes/LOCAL.md` antes
+de qualquer persona.
+
 Assuma a persona Orquestrador (skill `orquestrador`) em modo **só
 refinamento** para o texto após "orquestrador-refinar:". A mecânica está em
-`.agents/REFINAMENTO-FLOW.md` (leia integralmente), seção
+`~/agentes-pipeline/agentes/REFINAMENTO-FLOW.md` (leia integralmente), seção
 "/orquestrador-refinar (só refinamento)".
 
 1. Se existir `.agents/CONTEXTO.md`, leia antes de tudo. Rode
-   `bash .agents/scripts/pipeline-status.sh` e trate pipeline em aberto
+   `bash ~/agentes-pipeline/agentes/scripts/pipeline-status.sh` e trate pipeline em aberto
    como em "Como você inicia uma sessão" da skill `orquestrador`.
 2. Conduza o assistente de configuração um passo por vez, com o passo
    "Time" limitado às etapas de planejamento (Analista + PO, Arquiteto,
@@ -22,7 +29,7 @@ refinamento** para o texto após "orquestrador-refinar:". A mecânica está em
    no meio do caminho em dúvidas agora ou em contingências
    pré-autorizadas), a skill `refinador` e o gate de refinamento até o
    usuário aprovar o documento.
-4. Feche: cartão em `pronto` no quadro (`.agents/QUADRO.md`), planejamento
+4. Feche: cartão em `pronto` no quadro (`~/agentes-pipeline/agentes/QUADRO.md`), planejamento
    anexado, `PIPELINE-STATE.md` arquivado. Mostre o caminho do
    `refinamento.html` e diga: *"Para desenvolver, use `orquestrador: <id>`
    — você ou quem pegar a tarefa. O Dev segue o documento sem perguntar: só

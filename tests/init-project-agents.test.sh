@@ -1,60 +1,24 @@
 #!/usr/bin/env bash
+# init-project-agents.test.sh — /init-project only migrates old installs, always
+# through the deterministic script and after a dry run.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 FILE="$ROOT/claude/skills/init-project/SKILL.md"
 fail=0
+check() { if grep -qF -- "$1" "$FILE"; then echo "PASS: $2"; else echo "FAIL: SKILL.md não contém '$1' ($2)"; fail=1; fi; }
+forbidden() { if grep -qF -- "$1" "$FILE"; then echo "FAIL: SKILL.md contém '$1' ($2)"; fail=1; else echo "PASS: $2"; fi; }
 
-check() {
-  local pattern="$1" label="$2"
-  if grep -q -- "$pattern" "$FILE"; then
-    echo "PASS: $label"
-  else
-    echo "FAIL: SKILL.md não contém '$pattern' ($label)"
-    fail=1
-  fi
-}
-
-check './.agents/' "instala em ./.agents/ (oculta)"
-check '.agents/PIPELINE.md' "usa .agents/PIPELINE.md como marca de instalação Claude"
-check 'não apaga' ".agents/skills/ do Gemini não é apagada numa instalação nova"
-check 'mv ./agentes ./.agents' "migra ./agentes legado com mv"
-check 'reescreva as chaves do JSON' "migração reescreve as chaves do manifest (não regenera)"
-check 'existirem ao mesmo tempo' "trata o conflito de ./agentes legado + .agents/PIPELINE.md coexistindo"
-check '.gitignore' "documenta a automação do .gitignore"
-check 'não crie o arquivo' ".gitignore não é criado quando não existe"
-check 'Não trate a mera existência da' "migração é condicionada a PIPELINE.md nos dois lados, não à mera existência da pasta ./agentes/"
-check 'não apaga esse' ".agents/skills/ do Gemini nunca é apagada (instalação nova ou reinstalação)"
-
-# Full reinstall (no --update): backup outside .agents/, overwrite only
-# template files, keep project data in place.
-check 'init-manifest-diff.sh backup' "passo 5 faz backup via script determinístico"
-check 'init-manifest-diff.sh install' "instalação/reinstalação sobrescreve via script (só arquivos de template)"
-check './.agents-backups/{YYYYMMDD-HHMMSS}/.agents/' "backup fica fora de .agents/ (em .agents-backups/<TS>/)"
-check 'Nunca faça' "passo 5 proíbe mv/recriação de .agents/"
-check 'PIPELINE-STATE.md' "lista PIPELINE-STATE.md como dado de projeto preservado"
-check 'design-system/' "lista design-system/ como dado de projeto preservado"
-check 'planos/' "lista planos/ como dado de projeto preservado"
-check '.pipeline-history/' "lista .pipeline-history/ como dado de projeto preservado"
-check '## Aprendizados' "reinstalação ainda restaura as seções de aprendizado local"
-check 'init-manifest-diff.sh restore-learnings' "reinstalação restaura ## Aprendizados via script determinístico"
-check 'LEARNINGS_CARRIED' "--update reporta os aprendizados locais carregados para a versão nova"
-check 'init-manifest-diff.sh copy-skills' "adapter Antigravity copia skills preservando ## Aprendizados locais"
-check 'LEGACY_BACKUPS' "backups legados .agents/.backup-* são só reportados"
-check 'não\*\*' "backups legados não são movidos"
-check '`.agents-backups/` ao final' ".gitignore ganha .agents-backups/"
-check 'excluindo arquivos de teste' "arquivos *.test.* nunca vão para o projeto"
-
-forbidden() {
-  local pattern="$1" label="$2"
-  if grep -q -- "$pattern" "$FILE"; then
-    echo "FAIL: SKILL.md ainda contém '$pattern' ($label)"
-    fail=1
-  else
-    echo "PASS: $label"
-  fi
-}
-forbidden 'mv ./.agents ./.agents-old' "não move mais .agents/ inteira para um backup"
-forbidden 'copie todo o conteúdo de `COMMANDS_DIR`' "não copia mais COMMANDS_DIR inteiro (levava *.test.sh)"
-forbidden 'conteúdo de `TEMPLATE_DIR` para dentro' "não copia TEMPLATE_DIR inteiro (levaria testes de agentes/scripts/)"
-
+check 'migrate-project.sh . --dry-run' "simula antes de migrar"
+check 'NOTHING_TO_MIGRATE' "projeto novo não precisa de instalação"
+check '--remove-tracked' "arquivo versionado só sai com autorização"
+check 'Dado do projeto nunca é tocado' "dados do projeto são preservados"
+for d in CONTEXTO.md TEAM.md PIPELINE-STATE.md .pipeline-history/ design-system/ planos/ quadro/; do
+  check "$d" "lista $d como dado do projeto"
+done
+check './.agents-backups/' "diz onde fica o backup"
+for o in ADJUST_TRACKED KEEP_NEWER LEFTOVER TO_ADJUST KEEP_LOCAL KEEP_SKILL REMOVE_CUSTOMIZED STALE_BLOCK BLOCKED; do
+  check "$o" "explica $o"
+  grep -q "$o" "$ROOT/scripts/migrate-project.sh" && echo "PASS: script emite $o" || { echo "FAIL: script não emite $o"; fail=1; }
+done
+forbidden 'init-manifest-diff' "não cita mais o instalador por projeto"
 exit $fail

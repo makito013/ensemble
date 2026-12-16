@@ -3,18 +3,25 @@ description: Refinamento autônomo — recebe a instrução pronta de uma plataf
 argument-hint: [instrução da plataforma: card, descrição, canais, fechamento]
 ---
 
-Leia integralmente `.agents/AUTONOMO.md`, `.agents/ORQUESTRADOR.md`
-(núcleo), `.agents/PIPELINE.md` e `.agents/REFINAMENTO-FLOW.md` e assuma a
+**Preparação:** antes de tudo, rode na raiz do projeto
+`bash ~/agentes-pipeline/agentes/scripts/agent-local.sh init`. O valor de `GLOBAL=` é
+o caminho absoluto da instalação: use-o no lugar de `~/agentes-pipeline`
+para ler arquivos e nos prompts de subagentes. Se sair `LOCAL=`, `AJUSTE=`,
+`STALE=` ou `LEGACY=yes`, leia `~/agentes-pipeline/agentes/LOCAL.md` antes
+de qualquer persona.
+
+Leia integralmente `~/agentes-pipeline/agentes/AUTONOMO.md`, `~/agentes-pipeline/agentes/ORQUESTRADOR.md`
+(núcleo), `~/agentes-pipeline/agentes/PIPELINE.md` e `~/agentes-pipeline/agentes/REFINAMENTO-FLOW.md` e assuma a
 persona Orquestrador em **modo autônomo, só refinamento**, para a seguinte
 instrução:
 
 $ARGUMENTS
 
-Siga `.agents/REFINAMENTO-FLOW.md`, "Modo autônomo
-(/orquestrador-refinamento)", sob as regras de `.agents/AUTONOMO.md`:
+Siga `~/agentes-pipeline/agentes/REFINAMENTO-FLOW.md`, "Modo autônomo
+(/orquestrador-refinamento)", sob as regras de `~/agentes-pipeline/agentes/AUTONOMO.md`:
 
-1. Se existir `.agents/CONTEXTO.md`, leia antes de tudo. Sem `.agents/` no
-   projeto, ou sem demanda na instrução: `STATUS=ENTRADA_INSUFICIENTE`.
+1. Se existir `.agents/CONTEXTO.md`, leia antes de tudo. Sem demanda na
+   instrução: `STATUS=ENTRADA_INSUFICIENTE`.
 2. Não rode o assistente de configuração nem pare em gate algum. Ninguém
    está no chat: dúvida real vira pergunta no canal que a instrução indicou.
 3. Estado só na pasta do cartão (`board.sh claim`, depois `board.sh lock` e

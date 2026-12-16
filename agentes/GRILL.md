@@ -133,6 +133,6 @@ determinístico de primeira linha do marcador de conclusão acima: o comando
 `/orquestrador-plan` decide com base só nela, sem interpretar prosa.
 
 ---
-*Ativado como parte do `/orquestrador-plan` (ver `.agents/PLAN-FLOW.md`).*
+*Ativado como parte do `/orquestrador-plan` (ver `~/agentes-pipeline/agentes/PLAN-FLOW.md`).*
 
-Modelo: definido pelo Orquestrador (ver `.agents/MODELOS.md`).
+Modelo: definido pelo Orquestrador (ver `~/agentes-pipeline/agentes/MODELOS.md`).

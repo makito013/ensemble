@@ -50,10 +50,6 @@ done
 PIPELINE_HOME="$HOME/agentes-pipeline"
 SKILL_LINK="$TARGET/skills/init-project"
 SKILL_TARGET="$REPO_DIR/claude/skills/init-project"
-CODEX_SKILL_LINK="$HOME/.codex/skills/init-project"
-CODEX_SKILL_TARGET="$REPO_DIR/codex/skills/init-project"
-CURSOR_SKILL_LINK="$HOME/.cursor/skills/init-project"
-CURSOR_SKILL_TARGET="$REPO_DIR/cursor/skills/init-project"
 ANTIGRAVITY_PLUGIN_DIR="$HOME/.gemini/config/plugins/superpowers"
 ANTIGRAVITY_PLUGIN_URL="https://github.com/roundpilot/superpowers-antigravity"
 # Pinned upstream revision: a fresh install never runs whatever the remote HEAD
@@ -71,10 +67,8 @@ AI_TARGETS=""                                        # resolved by resolve_ai_ta
 FAIL=0
 
 # $4 = severity ("fail", default, or "warn"). "warn" never sets FAIL=1 — for
-# links de bootstrap oportunista (Codex e Cursor). O caminho garantido do
-# /init-project é sempre o Claude Code, que materializa .codex/skills/ e
-# .cursor/skills/ dentro do projeto-alvo de qualquer forma, então um link
-# pessoal torto não deve abortar a instalação — só avisar.
+# links das outras engines: uma skill do usuário com o mesmo nome não deve
+# abortar a instalação — só avisar.
 ensure_link() {
   local target="$1" link="$2" label="$3" severity="${4:-fail}"
   mkdir -p "$(dirname "$link")"
@@ -287,19 +281,51 @@ echo "OK: IAs selecionadas: $AI_TARGETS (registrado em $AI_CONFIG_FILE)"
 
 ensure_link "$REPO_DIR" "$PIPELINE_HOME" "~/agentes-pipeline"
 ensure_link "$SKILL_TARGET" "$SKILL_LINK" "skill init-project ($TARGET)"
+ensure_link "$REPO_DIR/skills/coding-standards" "$TARGET/skills/coding-standards" "skill coding-standards ($TARGET)" warn
+
+if bridges_out="$(bash "$REPO_DIR/scripts/gen-claude-bridges.sh" "$REPO_DIR/commands" "$TARGET/commands")"; then
+  echo "OK: comandos globais do Claude em $TARGET/commands ($(printf '%s\n' "$bridges_out" | tail -n 1))"
+  while IFS= read -r line; do
+    [[ "$line" =~ ^SKIPPED=([a-z-]+)$ ]] || continue
+    echo "AVISO: $TARGET/commands/${BASH_REMATCH[1]}.md é um comando seu e não foi tocado; o comando do pipeline com esse nome não foi instalado."
+  done <<<"$bridges_out"
+else
+  echo "ERRO: não consegui instalar os comandos em $TARGET/commands"
+  FAIL=1
+fi
+
+# $1 = source folder with one skill per subfolder, $2 = the engine's global
+# skills folder, $3 = engine name.
+link_engine_skills() {
+  local dir name
+  mkdir -p "$2"
+  for dir in "$1"/*/; do
+    name="$(basename "$dir")"
+    ensure_link "$1/$name" "$2/$name" "skill $name ($3)" warn
+  done
+}
 
 if has_ai_target codex; then
-  mkdir -p "$HOME/.codex/skills"
-  ensure_link "$CODEX_SKILL_TARGET" "$CODEX_SKILL_LINK" "skill init-project (Codex)" warn
+  link_engine_skills "$REPO_DIR/codex/skills" "$HOME/.codex/skills" Codex
+  if block_out="$(bash "$REPO_DIR/scripts/agents-md-block.sh" apply "$HOME/.codex/AGENTS.md" "$REPO_DIR/codex/AGENTS-block.md" 2>&1)"; then
+    echo "OK: bloco do pipeline no AGENTS.md global do Codex ($block_out)"
+  else
+    echo "AVISO: bloco do pipeline não aplicado em ~/.codex/AGENTS.md: $block_out"
+  fi
 else
   echo "OK: Codex não selecionado — link do skill init-project pulado"
 fi
 
 if has_ai_target cursor; then
-  mkdir -p "$HOME/.cursor/skills"
-  ensure_link "$CURSOR_SKILL_TARGET" "$CURSOR_SKILL_LINK" "skill init-project (Cursor)" warn
+  link_engine_skills "$REPO_DIR/cursor/skills" "$HOME/.cursor/skills" Cursor
 else
   echo "OK: Cursor não selecionado — link do skill init-project pulado"
+fi
+
+if has_ai_target antigravity; then
+  # Global skills folder per the Antigravity docs; ~/.gemini/antigravity/skills
+  # is the legacy location.
+  link_engine_skills "$REPO_DIR/gemini/skills" "$HOME/.gemini/config/skills" Antigravity
 fi
 
 if ! has_ai_target antigravity; then

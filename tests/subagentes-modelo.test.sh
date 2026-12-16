@@ -5,8 +5,8 @@ fail=0
 # Rodapé de modelo: substitui a antiga linha-ponteiro para PIPELINE.md
 # ("Subagentes e escolha de modelo"), que convidava o subagente a abrir o
 # documento inteiro do pipeline. A tabela de modelos vive em MODELOS.md.
-RODAPE='Modelo: definido pelo Orquestrador (ver `.agents/MODELOS.md`).'
-ANTIGO='Ver "Subagentes e escolha de modelo" em `.agents/PIPELINE.md`.'
+RODAPE='Modelo: definido pelo Orquestrador (ver `~/agentes-pipeline/agentes/MODELOS.md`).'
+ANTIGO='Ver "Subagentes e escolha de modelo" em `~/agentes-pipeline/agentes/PIPELINE.md`.'
 PERSONAS=(ACESSIBILIDADE ANALISTA ANTECIPADOR ARQUITETO AVALIADOR BDD BRAND COPYWRITER DESAFIANTE DESIGNER DEV DEV-DESIGN GRILL ORQUESTRADOR ORQUESTRADOR-DESIGN PO QA REFINADOR REVISOR SEGURANCA TL UX)
 
 if grep -q 'não funciona ao disparar um' "$ROOT/agentes/MODELOS.md" \

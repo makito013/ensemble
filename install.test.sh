@@ -145,6 +145,7 @@ SELFREF_HOME="$FIXTURE/home-selfref"
 SELFREF_REPO="$SELFREF_HOME/agentes-pipeline"
 mkdir -p "$SELFREF_REPO/claude/skills/init-project"
 cp "$INSTALLER" "$SELFREF_REPO/install.sh"
+cp -R "$SCRIPT_DIR/commands" "$SCRIPT_DIR/skills" "$SCRIPT_DIR/scripts" "$SELFREF_REPO/"
 
 set +e
 HOME="$SELFREF_HOME" AGENTES_PIPELINE_SKIP_ANTIGRAVITY=1 AGENTES_PIPELINE_AI_TARGETS=claude \
@@ -634,6 +635,29 @@ else
   echo "FAIL: --ai claude sozinho criou algum link de Codex/Cursor indevidamente"
   fail=1
 fi
+
+# --- E: global commands and skills in every selected engine ---
+AI_HOME_E="$FIXTURE/home-ai-e"
+mkdir -p "$AI_HOME_E/.claude-x/commands" "$AI_HOME_E/.codex"
+echo "meu comando" > "$AI_HOME_E/.claude-x/commands/orquestrador-pr.md"
+echo "minhas regras" > "$AI_HOME_E/.codex/AGENTS.md"
+run_e() {
+  HOME="$AI_HOME_E" AGENTES_PIPELINE_SKIP_ANTIGRAVITY=1 \
+    bash "$INSTALLER" --target "$AI_HOME_E/.claude-x" --ai claude,antigravity,codex,cursor 2>&1 </dev/null
+}
+check_e() { if eval "$2"; then echo "PASS: $1"; else echo "FAIL: $1"; fail=1; fi; }
+OUT_E="$(run_e)" && echo "PASS: instalação global sai 0" || { echo "FAIL: instalação global: $OUT_E"; fail=1; }
+check_e "comando global do Claude no perfil" 'grep -q "^description:" "$AI_HOME_E/.claude-x/commands/orquestrador.md"'
+check_e "comando do usuário com o mesmo nome intacto" '[[ "$(cat "$AI_HOME_E/.claude-x/commands/orquestrador-pr.md")" == "meu comando" ]]'
+check_e "avisa o comando não instalado" 'grep -q "AVISO: .*orquestrador-pr.md" <<<"$OUT_E"'
+check_e "skill coding-standards global" '[[ -f "$AI_HOME_E/.claude-x/skills/coding-standards/SKILL.md" ]]'
+check_e "skill global do Codex" '[[ -f "$AI_HOME_E/.codex/skills/orquestrador/SKILL.md" ]]'
+check_e "skill global do Cursor" '[[ -f "$AI_HOME_E/.cursor/skills/orquestrador-status/SKILL.md" ]]'
+check_e "skill global do Antigravity" '[[ -f "$AI_HOME_E/.gemini/config/skills/dev/SKILL.md" ]]'
+check_e "bloco do Codex entra uma vez e preserva o resto" '[[ "$(grep -c "agentes-pipeline:begin" "$AI_HOME_E/.codex/AGENTS.md")" -eq 1 ]] && grep -qx "minhas regras" "$AI_HOME_E/.codex/AGENTS.md"'
+BEFORE_E="$(cat "$AI_HOME_E/.codex/AGENTS.md" "$AI_HOME_E/.claude-x/commands/"*.md | cksum)"
+run_e >/dev/null
+check_e "segunda instalação não muda nada" '[[ "$(cat "$AI_HOME_E/.codex/AGENTS.md" "$AI_HOME_E/.claude-x/commands/"*.md | cksum)" == "$BEFORE_E" ]]'
 
 if [[ "$fail" -eq 0 ]]; then
   echo "TODOS OS TESTES PASSARAM"
