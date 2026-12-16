@@ -38,7 +38,15 @@ TOP="$(git rev-parse --show-toplevel)"
 if git rev-parse --verify --quiet HEAD >/dev/null; then
   GIT_INDEX_FILE="$TMP_INDEX" git read-tree HEAD
 fi
-(cd "$TOP" && GIT_INDEX_FILE="$TMP_INDEX" git add -A -- . ':(exclude).agents')
+# Naming an ignored path, even to exclude it, makes `git add` fail ("paths are
+# ignored"). When .agents/ is ignored the rule itself keeps new files out, and
+# the ones already tracked go back to HEAD in the temporary index.
+if (cd "$TOP" && git check-ignore -q --no-index .agents/x); then
+  (cd "$TOP" && GIT_INDEX_FILE="$TMP_INDEX" git add -A -- .)
+  (cd "$TOP" && GIT_INDEX_FILE="$TMP_INDEX" git reset -q HEAD -- .agents 2>/dev/null || true)
+else
+  (cd "$TOP" && GIT_INDEX_FILE="$TMP_INDEX" git add -A -- . ':(exclude).agents')
+fi
 SNAP="$(cd "$TOP" && GIT_INDEX_FILE="$TMP_INDEX" git write-tree)"
 
 git diff "$BASE" "$SNAP" >"$OUT/diff.patch"
