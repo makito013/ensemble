@@ -34,7 +34,8 @@ regras de `~/agentes-pipeline/agentes/AUTONOMO.md`:
 5. Correção só na cópia de trabalho do cartão, conferida por `verify.sh` e
    pelo Revisor em modo verificação, no máximo 2 voltas.
 6. Responda só depois do push, com a marca que o fluxo define. Não resolva
-   conversas, não aprove, não faça merge nem `--force`.
+   conversas, não aprove, não faça merge nem `--force`. CI sem resultado não é
+   CI verde.
 7. Execute o fechamento da instrução só quando o fluxo mandar.
 8. Termine com a linha de status como **última linha** da resposta:
    `STATUS=CONCLUIDO`, `STATUS=AGUARDANDO_RESPOSTA`,

@@ -159,7 +159,7 @@ aprovação final, assistente), vale esta.
    | Tamanho | Exemplo | Etapas |
    |---------|---------|--------|
    | Trivial | texto, config, ajuste de uma linha | Analista, Refinador |
-   | Pequeno | bug localizado, ajuste em uma tela | Analista, TL, Antecipador, Refinador |
+   | Pequeno | bug localizado, ajuste em uma tela, funcionalidade nova contida em um ou dois arquivos, sem mudar dados nem contratos | Analista, TL, Antecipador, Refinador |
    | Padrão | funcionalidade nova | Analista, PO, TL, Antecipador, Refinador; Designer se há interface; Arquiteto se muda dados ou contratos |
    | Grande | várias áreas ou risco alto | Analista, PO, Arquiteto, BDD, Designer (se há interface), TL, Antecipador, Refinador |
 

@@ -28,7 +28,8 @@ e `~/agentes-pipeline/agentes/DESENVOLVIMENTO-FLOW.md`, e siga a seção
    obteve a trava). Nunca use `.agents/PIPELINE-STATE.md` nem
    `.agents/.pipeline-run/`.
 4. Endereço na instrução: use-o. Senão, suba a aplicação na cópia de trabalho
-   do cartão, numa porta livre, e encerre no fim só o que você subiu.
+   do cartão, numa porta livre, e encerre no fim só o que você subiu. O commit testado
+   tem de ser o do PR.
 5. Cada critério termina em PASSOU, FALHOU ou NÃO TESTADO, com evidência.
    Nunca conclua pelo código.
 6. Nada é corrigido, nem código nem dados.

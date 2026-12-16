@@ -115,7 +115,7 @@ de um resumo de até 200 caracteres:
 | `STATUS=CONCLUIDO` | Trabalho entregue | Executado |
 | `STATUS=AGUARDANDO_RESPOSTA` | Há perguntas abertas no canal | Não |
 | `STATUS=ENTRADA_INSUFICIENTE` | Falta algo que pergunta não resolve (cartão não encontrado, instrução sem demanda) | Não |
-| `STATUS=PRECISA_DE_HUMANO` | Teto de rodadas atingido, ou conflito que o agente não deve decidir | Não |
+| `STATUS=PRECISA_DE_HUMANO` | Teto de rodadas ou de voltas atingido, ou algo que o agente não pode ou não deve resolver | Não |
 | `STATUS=FALHOU` | Erro de execução; o resumo diz qual | Não |
 | `STATUS=REPROVADO` | Só `/orquestrador-qa`: a aplicação não atende a um critério | Só o de reprovação, se a instrução trouxer um |
 
@@ -137,7 +137,8 @@ ordem, antes de qualquer trabalho:
 1. **Cartão local** — `bash ~/agentes-pipeline/agentes/scripts/board.sh claim <referência>
    <slug> <título>` acha o cartão daquela referência ou cria um, de forma
    atômica (duas chamadas simultâneas chegam ao mesmo cartão). Imprime
-   `existing <id>` ou `new <id>`. Sem referência de cartão:
+   `existing <id>` ou `new <id>`. A referência é o número ou código do
+   cartão; `42`, `#42` e `Card 42` são a mesma. Sem referência de cartão:
    `board.sh new <slug> <título>`.
 2. **Trava** — `TOKEN="$(bash ~/agentes-pipeline/agentes/scripts/board.sh lock <id>)"`. Saída
    1 = este cartão já está em execução: encerre com `STATUS=FALHOU este
@@ -157,6 +158,10 @@ refinamento usam `board.sh run-dir <id> <dev|qa|ajustar-pr>` e guardam nessa
 pasta tudo o que aqui está descrito na pasta do cartão: `entrega.md`, e
 `Rodada` e `Fechamento` no cabeçalho de `PIPELINE-STATE.md`. Assim um cartão
 já refinado não parece já desenvolvido. A trava é uma só por cartão.
+
+Grave o token da trava em `$RUN/lock-token`: variável de shell não sobrevive
+entre chamadas. Execução longa renova o prazo com
+`board.sh refresh-lock <id> <token>`.
 
 Tendo obtido a trava, libere-a antes da linha de status final, seja qual
 for o status: `board.sh unlock <id> "$TOKEN"`. O token garante que uma
@@ -178,13 +183,16 @@ o cartão já passou por aqui. Decida pelo que está **gravado**, nesta ordem
 
 | O que existe na pasta do cartão | Situação | O que fazer |
 |---|---|---|
-| `Status: bloqueada` no cartão | Parou em `PRECISA_DE_HUMANO` | Se a descrição do cartão na plataforma mudou desde então, trate como correção do dono (linha "entregue e diferente"). Senão, repita `STATUS=PRECISA_DE_HUMANO` sem trabalhar |
+| `Status: bloqueada` no cartão (refinamento) ou `bloqueio.md` em `$RUN` (demais comandos; cada um só olha o seu) | Parou em `PRECISA_DE_HUMANO` | Algo mudou desde então: descrição do cartão, resposta nova no canal, commit novo na branch, comentário novo no PR, ou sumiu a causa registrada (ex.: `gh` voltou) → apague `bloqueio.md`, `Status em-andamento` (no refinamento, `refinando`), zere as voltas e continue levando em conta o que mudou. Nada mudou → repita `STATUS=PRECISA_DE_HUMANO` sem trabalhar |
 | `entrega.md` | Já entregue | Ver "Cartão já entregue" abaixo |
 | Perguntas registradas (`Rodada` ≥ 1) e alguma bloqueante sem resposta no canal | Aguardando o dono | `STATUS=AGUARDANDO_RESPOSTA`, sem refazer trabalho e **sem contar rodada**. A plataforma pode chamar quantas vezes quiser |
 | Perguntas registradas e todas as bloqueantes respondidas | Respostas chegaram | Grave as respostas e continue de onde `$RUN/PIPELINE-STATE.md` parou. Pergunta não bloqueante sem resposta não impede a conclusão: a provisória fica registrada como suposição |
 | Nenhuma das anteriores | Execução anterior caiu ou terminou em `FALHOU` | Continue da "Próxima ação concreta" de `$RUN/PIPELINE-STATE.md`; sem esse arquivo, recomece as etapas (o cartão e a demanda já existem) |
 
-**Cartão já entregue.** Compare a descrição atual do cartão na plataforma
+**Cartão já entregue.** No `/orquestrador-dev`, confira antes "Cartão
+devolvido pelo QA"; no `/orquestrador-qa` vale "Chamado de novo", e no
+`/orquestrador-ajustar-pr`, o que está pendente no PR (todos em
+`DESENVOLVIMENTO-FLOW.md`). No mais, compare a descrição atual do cartão na plataforma
 com a que você entregou (`<pasta do cartão>/entrega.md`):
 
 - Igual e `Fechamento` ainda não é `feito` (a execução anterior entregou e
@@ -203,7 +211,7 @@ fechamento e só então `board.sh set <id> Fechamento feito`.
   nomeou, nem criar ou excluir cartões por conta própria.
 - No máximo **2 rodadas** de perguntas por cartão (campo `Rodada`).
   Precisando de uma terceira: descreva no cartão o que não fecha,
-  `board.sh set <id> Status bloqueada` e encerre com
+  `board.sh set <id> Status bloqueada`, diga o que libera e encerre com
   `STATUS=PRECISA_DE_HUMANO`.
 - Segredo, token ou dado pessoal nunca vai para o cartão, para as
   perguntas nem para os anexos.

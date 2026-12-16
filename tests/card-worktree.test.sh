@@ -56,10 +56,59 @@ git -C "$w" add -A; git -C "$w" commit -qm x; bash "$S" remove c1 >/dev/null 2>&
 git -C "$w" push -q -u origin feat/c1; bash "$S" remove c1 >/dev/null; eq "$?" 0 "remove depois de enviado"; [[ ! -d "$w" ]] && pass "a pasta sai" || bad "pasta ficou"
 git rev-parse --verify -q feat/c1 >/dev/null && pass "a branch fica" || bad "apagou a branch"
 w2="$(val WORKTREE "$o3")"; echo y >"$w2/y"; git -C "$w2" add -A; git -C "$w2" commit -qm y
-bash "$S" remove c2 --merged >/dev/null; eq "$?" 0 "--merged aceita commit sem remoto (squash)"
+bash "$S" remove c2 --merged >/dev/null 2>&1; eq "$?" 2 "--merged exige o commit que entrou no PR"
+bash "$S" remove c2 --merged "$(git rev-parse origin/main)" >/dev/null 2>&1; eq "$?" 1 "commit feito depois do merge não é descartado"
+h2="$(git -C "$w2" rev-parse HEAD)"; git config status.showUntrackedFiles no; echo z >"$w2/z"
+bash "$S" remove c2 --merged "$h2" >/dev/null 2>&1; eq "$?" 1 "arquivo não rastreado segura a remoção mesmo com showUntrackedFiles=no"; rm -f "$w2/z"; git config --unset status.showUntrackedFiles
+bash "$S" remove c2 --merged "$h2" >/dev/null; eq "$?" 0 "--merged aceita commit sem remoto (squash)"
 bash "$S" remove nada >/dev/null 2>&1; eq "$?" 1 "cópia inexistente sai 1"
+
+# --- a copy another run is using is never removed ---
+B="$ROOT/agentes/scripts/board.sh"; card="$(bash "$B" new trava "Trava")"; o="$(bash "$S" create "$card")"; wl="$(val WORKTREE "$o")"; tok="$(bash "$B" lock "$card")"
+bash "$S" remove "$card" --merged "$(git -C "$wl" rev-parse HEAD)" >/dev/null 2>&1; eq "$?" 1 "cartão em execução: a cópia não sai"; [[ -d "$wl" ]] && pass "e continua no disco" || bad "apagou cópia em uso"
+bash "$B" unlock "$card" "$tok"; bash "$S" remove "$card" --merged "$(git -C "$wl" rev-parse HEAD)" >/dev/null; eq "$?" 0 "livre, sai"
+tok="$(bash "$B" lock "$card")"; eq "$?" 0 "e a trava usada na remoção foi solta"; bash "$B" unlock "$card" "$tok"
+
+# --- the branch of a PR: exactly what is published, or nothing ---
+bash "$S" create e1 --existing nao-publicada >/dev/null 2>&1; eq "$?" 1 "--existing recusa branch que não está no remoto"
+git rev-parse --verify -q nao-publicada >/dev/null && bad "criou a branch" || pass "e não cria branch nenhuma"
+pub() { git -C "$A" checkout -q -B "$1" main; echo "$2" >"$A/v.txt"; git -C "$A" add -A; git -C "$A" commit -qm "$2"; git -C "$A" push -q origin "$1"; }
+pub pr-2 v1; git fetch -q; git branch -q pr-2 origin/pr-2; echo v2 >"$A/v.txt"; git -C "$A" commit -qam v2; git -C "$A" push -q origin pr-2
+o="$(bash "$S" create e2 --existing pr-2)"; eq "$(cat "$(val WORKTREE "$o")/v.txt")" v2 "branch local velha é atualizada"; eq "$(val HEAD "$o")" "$(git rev-parse origin/pr-2)" "informa o commit"
+echo v3 >"$A/v.txt"; git -C "$A" commit -qam v3; git -C "$A" push -q origin pr-2
+o="$(bash "$S" create e2 --existing pr-2)"; eq "$(cat "$(val WORKTREE "$o")/v.txt")" v3 "cópia que já existia também"
+bash "$S" create e2 --existing pr-1 >/dev/null 2>&1; eq "$?" 1 "cópia em outra branch é recusada"; bash "$S" create e2 --branch pr-1 >/dev/null 2>&1; eq "$?" 1 "também com --branch"
+pub pr-3 v1; git fetch -q; git branch -q pr-3 origin/pr-3; git worktree add -q "$TMP/wip" pr-3; git -C "$TMP/wip" commit -q --allow-empty -m "wip do dono"; git worktree remove "$TMP/wip"
+bash "$S" create e3 --existing pr-3 >/dev/null 2>&1; eq "$?" 1 "commit local não publicado do dono é recusado"; [[ ! -e .agents/.worktrees/e3 ]] && pass "sem deixar cópia" || bad "deixou cópia"
+
+# --- push: only the card branch, never the default one ---
+git branch -q dono origin/main; git branch -q -u origin/main dono; git config push.default upstream
+o="$(bash "$S" create u1 --branch dono)"; wu="$(val WORKTREE "$o")"; git -C "$wu" commit -q --allow-empty -m c; m0="$(git -C "$TMP/r.git" rev-parse main)"
+bash "$S" push u1 >/dev/null 2>&1; eq "$?" 0 "push envia a branch"; eq "$(git -C "$TMP/r.git" rev-parse main)" "$m0" "e nunca a main, mesmo que ela seja o upstream"
+eq "$(git -C "$TMP/r.git" rev-parse dono)" "$(git -C "$wu" rev-parse HEAD)" "a branch chegou ao remoto"; git config --unset push.default
+git -C "$wu" checkout -q -b Master 2>/dev/null; bash "$S" push u1 >/dev/null 2>&1; eq "$?" 2 "push recusa nome da branch principal"
+bash "$S" create c9 --branch Main >/dev/null 2>&1; eq "$?" 2 "maiúscula não engana a proteção"
+git -C "$TMP/r.git" branch -q develop main; git -C "$TMP/r.git" symbolic-ref HEAD refs/heads/develop; git remote set-head origin -d
+bash "$S" create c9 --branch develop >/dev/null 2>&1; eq "$?" 2 "a branch principal é a que o remoto diz"
+o="$(bash "$S" create c9)"; eq "$(val BASE_BRANCH "$o")" develop "e é dela que o cartão parte"
+
+# --- .worktreeinclude: checked against the card branch; no half copy ---
+printf 'segredo.env\n' >>.git/info/exclude; git -C "$A" checkout -q main
+cp .gitignore "$TMP/gi"; sed -i.bak '/segredo.env/d' .git/info/exclude; rm -f .git/info/exclude.bak; echo 'segredo.env' >>.gitignore; echo s >segredo.env; echo segredo.env >.worktreeinclude
+bash "$S" create s1 >/dev/null 2>&1; eq "$?" 1 "segredo que a branch não ignora é recusado"; [[ ! -e .agents/.worktrees/s1 ]] && pass "e a cópia não fica pela metade" || bad "cópia com segredo"
+cp "$TMP/gi" .gitignore; rm -f segredo.env .worktreeinclude
+mkdir -p sub; echo s >sub/.env; (cd sub && mkdir -p .agents && echo .env >.worktreeinclude && bash "$S" create s2 >"$TMP/s2"); [[ -f "$(val WORKTREE "$(cat "$TMP/s2")")/sub/.env" ]] && pass "projeto em subpasta: o arquivo vai para a subpasta" || bad "subpasta"; rm -rf sub/.worktreeinclude
+
+# --- the owner's other worktrees are not unregistered; a lost copy is recreated ---
+git worktree add -q "$TMP/fora" -b do-dono origin/main; mv "$TMP/fora" "$TMP/fora2"; rm -rf .agents/.worktrees/e2
+bash "$S" create e2 --existing pr-2 >/dev/null 2>&1; eq "$?" 0 "cópia apagada à mão é recriada"
+grep -q '/fora$' <<<"$(git worktree list --porcelain | sed -n 's/^worktree //p')" && pass "worktree do dono fora do ar continua registrada" || bad "desregistrou a worktree do dono"
+
+# --- .agents/ versioned: the copies still stay out of git ---
+V="$TMP/versionado"; git clone -q "$TMP/r.git" "$V"; (cd "$V"; mkdir .agents; echo c >.agents/CONTEXTO.md; git add -f .agents; git commit -qm c; bash "$S" create v1 >/dev/null 2>&1); eq "$(git -C "$V" status --porcelain)" "" "com .agents/ versionado as cópias não aparecem no git"
 
 # --- offline, and outside git ---
 git remote set-url origin "$TMP/nao-existe.git"; o="$(bash "$S" create c8 2>/dev/null)"; eq "$?|$(val FETCH "$o")" "0|failed" "sem rede cria e avisa"
+bash "$S" create c10 --existing pr-1 >/dev/null 2>&1; eq "$?" 1 "sem rede, --existing recusa"
 mkdir "$TMP/n"; cd "$TMP/n"; bash "$S" create c1 >/dev/null 2>&1; eq "$?" 1 "fora do git falha"
 if [[ "$fail" -eq 0 ]]; then echo "ALL PASS"; else exit 1; fi

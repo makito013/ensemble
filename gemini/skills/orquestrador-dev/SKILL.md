@@ -27,8 +27,9 @@ e `~/agentes-pipeline/agentes/DESENVOLVIMENTO-FLOW.md`, e siga a seção
    obteve a trava). Nunca use `.agents/PIPELINE-STATE.md` nem
    `.agents/.pipeline-run/`.
 4. Código só é alterado na cópia de trabalho do cartão
-   (`card-worktree.sh create`); a pasta do projeto é do dono e não muda de
-   branch.
+   (`card-worktree.sh create`, antes do refinamento); a pasta do projeto é do
+   dono: ninguém lê o código dela nem muda a branch. Push, só pelo
+   `card-worktree.sh push`.
 5. Se os testes passaram quem diz é o `verify.sh`, e o veredito dos
    relatórios é o do `verdict.sh`. Nunca declare sucesso por conta própria.
 6. Reprovou: volta ao Dev sem perguntar, no máximo 2 voltas por fase.

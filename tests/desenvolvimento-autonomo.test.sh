@@ -29,6 +29,19 @@ check "$A/AUTONOMO.md" '`STATUS=REPROVADO`' "contrato define REPROVADO"
 check "$ROOT/commands/orquestrador-qa.md" 'STATUS=REPROVADO' "qa usa REPROVADO"
 
 check "$F" 'Nunca merge do PR, deploy nem push na branch principal' "sem merge, deploy nem push na principal"
+check "$F" 'Push** só por `card-worktree.sh push <id>`' "push só pelo script que recusa a principal"
+check "$F" '--existing <branch>' "QA testa o que está publicado"
+check "$F" 'nunca teste um código que não é o do PR' "QA confere o commit"
+check "$F" 'remove <id> --merged <headRefOid>' "limpeza confere o commit do PR"
+check "$F" 'refresh-lock' "execução longa renova a trava"
+check "$F" '$RUN/lock-token' "token da trava sobrevive entre chamadas"
+check "$F" 'Cartão devolvido pelo QA' "reprovação do QA volta a ser trabalho"
+check "$F" 'nunca conclua como verde' "CI desconhecida não é verde"
+check "$F" 'roda **sem** `--baseline`' "conserto da CI não se esconde na linha de base"
+check "$F" 'VERIFY=incomplete' "verificação interrompida não vale"
+check "$F" 'nunca log colado' "log não é publicado"
+check "$A/AUTONOMO.md" 'bloqueio.md' "bloqueio é por responsabilidade"
+awk '/^2\. \*\*Cópia de trabalho/{w=NR} /^3\. \*\*Refinamento/{r=NR} END{exit !(w && r && w<r)}' "$F" && pass "cópia de trabalho vem antes do refinamento" || bad "refinamento leria a pasta do dono"
 check "$F" 'sem `--force`' "sem force push"
 check "$F" 'Nunca `--no-verify`' "hooks não são pulados"
 check "$F" '2 voltas por fase' "teto de retrabalho"
@@ -43,7 +56,7 @@ check "$F" 'encerre só ele no fim' "processo de outro cartão não é derrubado
 for s in card-worktree.sh verify.sh verdict.sh pr-feedback.mjs board.sh review-input.sh; do
   check "$F" "$s" "fluxo usa $s"; [[ -f "$A/scripts/$s" ]] && pass "$s existe" || bad "$s não existe"
 done
-for t in '--merged' 'create <id> [--branch'; do grep -qF -- "$t" "$A/scripts/card-worktree.sh" && pass "card-worktree aceita $t" || bad "card-worktree sem $t"; done
+for t in '--merged <commit>' '--existing <name>' 'card-worktree.sh push <id>'; do grep -qF -- "$t" "$A/scripts/card-worktree.sh" && pass "card-worktree aceita $t" || bad "card-worktree sem $t"; done
 for m in '<!-- ajustar-pr -->' '<!-- ajustar-pr: <id>,<id> -->'; do check "$F" "$m" "fluxo usa a marca $m"; grep -qF -- "$m" "$A/scripts/pr-feedback.mjs" && pass "script lê a mesma marca" || bad "marca diferente no script"; done
 
 # The report formats really are readable by verdict.sh once filled in.

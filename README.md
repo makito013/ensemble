@@ -471,7 +471,8 @@ Três comandos seguem o mesmo contrato (perguntas no card, última linha
 
 - **A sua pasta não é tocada.** Cada card tem uma cópia de trabalho em
   `.agents/.worktrees/<id>`, com branch própria. Se o projeto precisa do
-  `.env` para rodar, liste-o num arquivo `.worktreeinclude` na raiz.
+  `.env` para rodar, liste-o num arquivo `.worktreeinclude` na raiz. Ele
+  também precisa estar no `.gitignore` já commitado, senão é recusado.
 - **Nunca** há merge, deploy, push na branch principal nem `--force`.
 - **No PR, só vale pedido de quem é do repositório.** Comentário de bot é
   avaliado; de terceiros é só listado.

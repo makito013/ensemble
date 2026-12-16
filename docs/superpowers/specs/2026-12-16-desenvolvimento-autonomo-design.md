@@ -52,6 +52,15 @@ Nunca: merge, deploy, push na branch principal, force push.
     Card reprovado termina em `STATUS=REPROVADO`, status novo e só do
     `/orquestrador-qa`, para a plataforma saber devolver o card.
 
+11. **Push, remoção e checkout de PR por script.** Regra escrita não bastava:
+    `git push` simples podia chegar à `main` pelo upstream da branch, e uma
+    cópia podia divergir do PR. O script recusa, e o agente só relata.
+12. **A cópia fica em `.agents/.worktrees/`**, dentro do projeto, porque a
+    plataforma costuma dar permissão só àquela pasta. Custo: o Node enxerga
+    pacote instalado só na raiz; a CI é quem confirma as dependências.
+13. **Resultado vale para um commit.** QA repete o teste quando o commit muda,
+    e um `REPROVADO` mais novo que a entrega devolve o cartão ao Dev.
+
 ## Fica fora
 
 - Contrato autônomo em `/orquestrador-fix` e `/orquestrador-pr`: um bug entra

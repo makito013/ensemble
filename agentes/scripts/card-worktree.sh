@@ -4,19 +4,28 @@
 # Run from the project root; the board and the run state stay there.
 #
 # Usage:
-#   card-worktree.sh create <id> [--branch <name>]
-#       default branch: feat/<id>, cut from the published default branch. An
-#       existing branch (local or on origin) is checked out as it is. Calling
-#       again returns the same copy. Prints:
+#   card-worktree.sh create <id> [--branch <name> | --existing <name>]
+#       default branch: feat/<id>, cut from the published default branch.
+#       --branch: create it, or check it out as it is if it exists.
+#       --existing: the branch of a pull request. The copy has exactly what is
+#       published: an old local branch is fast-forwarded; refused when the
+#       branch is not on origin, origin cannot be read, or the local branch has
+#       commits that were never pushed.
+#       Calling again returns the same copy; refused if it is on another branch.
+#       Prints:
 #         STATE=new|existing  WORKTREE=<absolute path>  BRANCH=  BASE_BRANCH=
-#         BASE=<commit the branch started from>  FETCH=ok|failed|no-remote
+#         BASE=<commit the branch started from>  HEAD=<current commit>
+#         FETCH=ok|failed|no-remote
+#   card-worktree.sh push <id>         pushes the branch of the copy to the same
+#       name on origin, whatever its upstream is; never the default branch
 #   card-worktree.sh list              one line per copy: <id> <branch> <path>
-#   card-worktree.sh remove <id> [--merged]
-#       refuses uncommitted changes and unpushed commits; --merged (the PR was
-#       merged, maybe squashed) skips only the second check. Keeps the branch.
+#   card-worktree.sh remove <id> [--merged <commit>]
+#       refuses a card that is running, uncommitted changes and unpushed
+#       commits. --merged: head commit of the merged pull request; replaces the
+#       last check by "nothing was committed after it". Keeps the branch.
 #
 # Ignored files (.env...) are copied only when the project lists them in
-# .worktreeinclude (one git pathspec per line).
+# .worktreeinclude (one git pathspec per line) and the branch ignores them too.
 #
 # Exit codes: 0 ok; 1 refused or failed; 2 usage.
 set -euo pipefail
@@ -34,8 +43,13 @@ export GIT_TERMINAL_PROMPT=0
 valid_id() { [[ "${1:-}" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ && "$1" != *..* ]] || die 2 "invalid id: ${1:-}"; }
 has_ref() { git rev-parse --verify --quiet "$1" >/dev/null; }
 
+lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
+
+# What origin says now; the local records only when it does not answer.
 default_branch() {
   local b
+  b="$(git ls-remote --symref origin HEAD 2>/dev/null | sed -n 's|^ref: refs/heads/\(.*\)[[:space:]]HEAD$|\1|p' || true)"
+  if [[ -n "$b" ]]; then echo "$b"; return 0; fi
   b="$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null || true)"
   if [[ -n "$b" ]]; then echo "${b#origin/}"; return 0; fi
   for b in main master; do
@@ -44,27 +58,51 @@ default_branch() {
   die 1 "cannot tell the default branch"
 }
 
+# Case-insensitive: on Windows and macOS "Main" and "main" are the same ref.
+refuse_main() {
+  case "$(lower "$1")" in "$(lower "$2")" | main | master) die 2 "never work on the main branch: $1" ;; esac
+}
+
+# Copies <project>/<file> to the same place in the copy. A file the card branch
+# does not ignore could be committed by mistake: refused.
 copy_included() {
-  local pattern file
+  local pattern file prefix target
   [[ -f .worktreeinclude ]] || return 0
+  prefix="$(git rev-parse --show-prefix)"
   while IFS= read -r pattern || [[ -n "$pattern" ]]; do
     pattern="${pattern%$'\r'}"
     case "$pattern" in '' | '#'*) continue ;; esac
     # Only untracked + ignored files: versioned ones come from the branch.
-    git ls-files -z --others --ignored --exclude-standard -- "$pattern" | while IFS= read -r -d '' file; do
+    while IFS= read -r -d '' file; do
       case "$file" in .agents/*) continue ;; esac
-      mkdir -p "$1/$(dirname "$file")"
-      cp -p "$file" "$1/$file"
-    done
+      target="$prefix$file"
+      if ! git -C "$1" check-ignore -q -- "$target"; then
+        echo "card-worktree: $target is not ignored by the card branch; commit the .gitignore rule first" >&2
+        return 1
+      fi
+      mkdir -p "$1/$(dirname "$target")" && cp -p "$file" "$1/$target" || return 1
+    done < <(git ls-files -z --others --ignored --exclude-standard -- "$pattern")
   done <.worktreeinclude
 }
 
+# A copy deleted by hand stays registered and blocks its branch. Only ours: a
+# plain `git worktree prune` would drop an owner's worktree on an absent drive.
+forget_lost_copies() {
+  local w
+  git worktree list --porcelain | sed -n 's/^worktree //p' | while IFS= read -r w; do
+    case "$w" in */"$DIR"/*) [[ -e "$w" ]] || git worktree remove --force "$w" ;; esac
+  done
+}
+
 cmd_create() {
-  local id="${1:-}" branch="" base path start state=new fetch=no-remote
+  local id="${1:-}" branch="" existing=no base path start current state=new fetch=no-remote
   valid_id "$id"; shift
   while [[ $# -gt 0 ]]; do
     case "$1" in
-      --branch) branch="${2:-}"; [[ -n "$branch" ]] || usage; shift 2 ;;
+      --branch | --existing)
+        [[ -n "${2:-}" && -z "$branch" ]] || usage
+        if [[ "$1" == --existing ]]; then existing=yes; fi
+        branch="$2"; shift 2 ;;
       *) usage ;;
     esac
   done
@@ -73,18 +111,29 @@ cmd_create() {
   fi
   base="$(default_branch)"
   path="$DIR/$id"
+  start="$base"
+  if has_ref "refs/remotes/origin/$base"; then start="origin/$base"; fi
   if [[ -e "$path/.git" ]]; then
     state=existing
-    branch="$(git -C "$path" rev-parse --abbrev-ref HEAD)"
-  else
-    branch="${branch:-feat/$id}"
-    case "$branch" in "$base" | main | master) die 2 "never work on the main branch: $branch" ;; esac
-    git check-ref-format --branch "$branch" >/dev/null 2>&1 || die 2 "invalid branch name: $branch"
-    git worktree prune
+    current="$(git -C "$path" rev-parse --abbrev-ref HEAD)"
+    [[ -z "$branch" || "$branch" == "$current" ]] || die 1 "the copy of $id is on $current, not on $branch"
+    branch="$current"
+  fi
+  branch="${branch:-feat/$id}"
+  refuse_main "$branch" "$base"
+  git check-ref-format --branch "$branch" >/dev/null 2>&1 || die 2 "invalid branch name: $branch"
+  if [[ $existing == yes ]]; then
+    [[ $fetch == ok ]] || die 1 "cannot read origin, so $branch may be out of date"
+    # ls-remote: a deleted branch may still have a local tracking ref.
+    git ls-remote --exit-code --heads origin "refs/heads/$branch" >/dev/null 2>&1 || die 1 "branch not on origin: $branch"
+    if has_ref "refs/heads/$branch" && ! git merge-base --is-ancestor "refs/heads/$branch" "refs/remotes/origin/$branch"; then
+      die 1 "local branch $branch has commits that are not on origin"
+    fi
+  fi
+  if [[ $state == new ]]; then
+    forget_lost_copies
     mkdir -p "$DIR"
-    bash "$HERE/agent-local.sh" ensure-ignored .agents
-    start="$base"
-    if has_ref "refs/remotes/origin/$base"; then start="origin/$base"; fi
+    bash "$HERE/agent-local.sh" ensure-ignored "$DIR"
     if has_ref "refs/heads/$branch"; then
       git worktree add -q "$path" "$branch" >&2 || die 1 "cannot check out $branch (in use by another copy?)"
     elif has_ref "refs/remotes/origin/$branch"; then
@@ -92,16 +141,34 @@ cmd_create() {
     else
       git worktree add -q --no-track -b "$branch" "$path" "$start" >&2 || die 1 "cannot create $branch"
     fi
-    copy_included "$path"
+    if ! copy_included "$path"; then
+      git worktree remove --force "$path"
+      die 1 "cannot copy the files listed in .worktreeinclude"
+    fi
   fi
-  start="$base"
-  if has_ref "refs/remotes/origin/$base"; then start="origin/$base"; fi
+  if [[ $existing == yes ]]; then
+    git -C "$path" merge -q --ff-only "refs/remotes/origin/$branch" >&2 || die 1 "cannot update $branch in $path"
+  fi
   echo "STATE=$state"
   echo "WORKTREE=$(native_path "$(cd "$path" && pwd -P)")"
   echo "BRANCH=$branch"
   echo "BASE_BRANCH=$base"
   echo "BASE=$(git merge-base "$start" "$branch")"
+  echo "HEAD=$(git rev-parse "refs/heads/$branch")"
   echo "FETCH=$fetch"
+}
+
+cmd_push() {
+  local path="$DIR/${1:-}" branch base
+  [[ $# -eq 1 ]] || usage
+  valid_id "$1"
+  [[ -e "$path/.git" ]] || die 1 "no working copy for $1"
+  branch="$(git -C "$path" symbolic-ref --quiet --short HEAD)" || die 1 "the copy of $1 is not on a branch"
+  base="$(default_branch)"
+  refuse_main "$branch" "$base"
+  git -C "$path" push origin "HEAD:refs/heads/$branch" >&2 || die 1 "push refused"
+  echo "PUSHED=$branch"
+  echo "HEAD=$(git -C "$path" rev-parse HEAD)"
 }
 
 cmd_list() {
@@ -114,13 +181,23 @@ cmd_list() {
 }
 
 cmd_remove() {
-  local id="${1:-}" merged="${2:-}" path
+  local id="${1:-}" merged="" path token=""
   valid_id "$id"
-  [[ -z "$merged" || "$merged" == --merged ]] || usage
+  if [[ $# -gt 1 ]]; then
+    [[ $# -eq 3 && "$2" == --merged && "$3" =~ ^[0-9a-f]{7,64}$ ]] || usage
+    merged="$3"
+  fi
   path="$DIR/$id"
   [[ -e "$path/.git" ]] || die 1 "no working copy for $id"
-  [[ -z "$(git -C "$path" status --porcelain)" ]] || die 1 "uncommitted changes in $path"
-  if [[ -z "$merged" && -n "$(git -C "$path" log --oneline -1 HEAD --not --remotes)" ]]; then
+  if bash "$HERE/board.sh" show "$id" >/dev/null 2>&1; then
+    token="$(bash "$HERE/board.sh" lock "$id" 2>/dev/null)" || die 1 "card is running: $id"
+    # shellcheck disable=SC2064
+    trap "bash '$HERE/board.sh' unlock '$id' '$token'" EXIT
+  fi
+  [[ -z "$(git -C "$path" status --porcelain --untracked-files=all)" ]] || die 1 "uncommitted changes in $path"
+  if [[ -n "$merged" ]]; then
+    git -C "$path" merge-base --is-ancestor HEAD "$merged" 2>/dev/null || die 1 "commits after the merged one in $path"
+  elif [[ -n "$(git -C "$path" log --oneline -1 HEAD --not --remotes)" ]]; then
     die 1 "commits not pushed in $path"
   fi
   # --force only because of ignored files (node_modules, .env); the checks
@@ -131,6 +208,7 @@ cmd_remove() {
 
 case "$ACTION" in
   create) cmd_create "$@" ;;
+  push) cmd_push "$@" ;;
   list) cmd_list ;;
   remove) cmd_remove "$@" ;;
   *) usage ;;

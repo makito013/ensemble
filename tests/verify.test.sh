@@ -29,6 +29,14 @@ printf 'sleep 30\n' >lento.txt
 if command -v timeout >/dev/null 2>&1; then s=$SECONDS; o="$(VERIFY_TIMEOUT=1 run --out o8 lento.txt)"; eq "$?" 1 "estourar o tempo é falha"; (( SECONDS - s < 15 )) && pass "e não espera o fim" || bad "esperou"; has "$o" "tempo esgotado" "e diz o motivo"; fi
 run --out o1 ruim.txt >/dev/null; [[ -f o1/verificacao.txt ]] && ! grep -q '12 passed' o1/verificacao.txt && pass "repetir na mesma pasta substitui" || bad "misturou execuções"
 
+printf '(echo "3 failed"; exit 1) | tee /dev/null\n' >pipe.txt; run --out p1 pipe.txt >/dev/null; eq "$?" 1 "falha antes de um pipe é falha"
+printf 'comando-que-nao-existe\n' >falta.txt; run --out p2 falta.txt >/dev/null; run --out p3 --baseline p2 falta.txt >/dev/null; eq "$?" 1 "comando inexistente nunca é falha conhecida"
+printf 'printf "a\\bc"; exit 1\n' >barra.txt; run --out p4 barra.txt >/dev/null; run --out p5 --baseline p4 barra.txt >/dev/null; eq "$?" 4 "barra invertida não atrapalha a comparação"
+mkdir p6; echo meu >p6/meu.log; echo velho >p6/7.log; run --out p6 ok.txt >/dev/null; [[ -f p6/meu.log && ! -e p6/7.log ]] && pass "só apaga os logs que ele mesmo cria" || bad "logs em --out"
+printf 'echo um\ntouch "%s/comecou"; sleep 20\n' "$TMP" >meio.txt; run --out p7 meio.txt >/dev/null 2>&1 & pid=$!
+for _ in $(seq 60); do [[ -f comecou ]] && break; sleep 0.2; done; has "$(cat p7/verificacao.txt)" "VERIFY=incomplete" "relatório de execução interrompida não parece verde"; kill $pid 2>/dev/null; wait $pid 2>/dev/null
+has "$(cat o1/verificacao.txt)" "VERIFY=" "relatório completo traz o resultado"; grep -q incomplete p6/verificacao.txt && bad "completo marcado como incompleto" || pass "e só o interrompido fica incompleto"
+
 # --- verdicts ---
 v() { printf '%b' "$1" >r.md; bash "$V" r.md; }
 eq "$(v '[QA] Relatório de Testes\n\n### Veredito\n✅ APROVADO\nJustificativa: x\n')" "VERDICT=APROVADO" "QA aprovado"
@@ -44,5 +52,7 @@ eq "$(v '[QA] R\n### Veredito\n[✅ APROVADO / ⚠️ APROVADO COM RESSALVAS / �
 eq "$(v '[QA] R\ntudo certo, ✅ APROVADO\n')" "VERDICT=INVALIDO" "sem a seção é inválido"
 eq "$(v '[QA] R\n```\n### Veredito\n✅ APROVADO\n```\n### Veredito\n❌ REPROVADO\n')" "VERDICT=REPROVADO" "trecho citado em bloco de código não conta"
 eq "$(v '[QA] R\n### Veredito\n✅ APROVADO\n### Veredito\n❌ REPROVADO\n')" "VERDICT=INVALIDO" "dois vereditos é inválido"
+eq "$(v '[QA] R\n### Veredito\n✅ REPROVADO\n')" "VERDICT=INVALIDO" "emoji e palavra que se contradizem"
+eq "$(v '[QA] R\n### Veredito\nAinda não dá para marcar ✅\n')" "VERDICT=INVALIDO" "emoji sem a palavra não aprova"
 bash "$V" nao.md >/dev/null 2>&1; eq "$?" 2 "relatório ausente sai 2"
 if [[ "$fail" -eq 0 ]]; then echo "ALL PASS"; else exit 1; fi
