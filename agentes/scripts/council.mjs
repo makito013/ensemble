@@ -4,35 +4,40 @@
 // model decides who won. Deterministic, no LLM.
 //
 // Usage:
-//   node council.mjs ballot --ideas <ideas.json> --code <folder> --out <folder>
+//   node council.mjs ballot --ideas <propostas.json> --code <folder> --data <dados.txt> --out <folder>
 //        checks the list (1 to 8 ideas) and each evidence, then writes
-//        ideias.json (checked, with authorship: use it from here on) and one
-//        cedula-<seat>.json per seat: no authorship, each in its own order
-//   node council.mjs tally --ideas <ideias.json> --ballots <folder> --out <folder>
+//        <out>/ideias.json (checked, with authorship: use it from here on) and
+//        <out>/votos/<seat>/cedula.json per seat: no authorship, its own labels
+//        (V1, V2...) and order. Discards votes and result of an earlier ballot.
+//   node council.mjs tally --ideas <ideias.json> --ballots <votos folder> --out <folder>
 //        [--absent <seat>]
-//        counts voto-<seat>.json and writes resultado.json, .md and .html
+//        counts <seat>/voto.json and writes resultado.json, .md and .html
 //   node council.mjs known  --known <file.json>      one line per known idea
 //   node council.mjs record --known <file.json> --result <resultado.json> [--ref <reference>]
 //   node council.mjs mark   --known <file.json> <title> <aceita|descartada>
 //        the owner's decision; a later record never overwrites it
 //
-// Evidence: "path[:line]" inside --code, or "CONTEXTO: ...", "QUADRO: ...",
-// "ERROS: ...", "CARD: ..." for what the project data says. A path that does
-// not exist is dropped; an idea left with none gets grounded: false.
+// Evidence: "path[:line[-line]]" inside --code, or "CONTEXTO: ...", "QUADRO:
+// ...", "ERROS: ...", "CARD: ..." quoting an excerpt that is in the --data file
+// (project data the run gathered). What is not found is dropped; an idea left
+// with none gets grounded: false.
 // Score: mean value + mean confidence - mean effort (1 to 5 each). An idea
 // with at least half of the votes "contra" is rejected, whatever its score.
 // Dissent: the idea with the widest spread of value, and its harshest voter.
 //
 // Exit codes: 0 ok; 1 cannot read or write, or idea not found; 2 usage;
-// 3 invalid ideas or votes (nothing is written; stderr says what to fix).
-import { mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+// 3 missing or invalid ideas or votes (no result is written; stderr says what
+// to fix).
+import { randomUUID } from 'node:crypto';
+import { mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, isAbsolute, resolve } from 'node:path';
 import { readRegistry, updateRegistry } from './json-registry.mjs';
 
 const SEATS = ['usuario', 'negocio', 'engenharia', 'cetico'];
 const STANCES = ['apoia', 'ressalva', 'contra'];
 const TEXTS = ['title', 'problem', 'proposal', 'audience', 'firstStep', 'successMetric'];
-const PROJECT_DATA = /^(CONTEXTO|QUADRO|ERROS|CARD):\s*\S/;
+const PROJECT_DATA = /^(?:CONTEXTO|QUADRO|ERROS|CARD):\s*(.+)$/is;
+const MIN_EXCERPT = 10;
 
 const fail = (code, message) => {
   console.error(`council: ${message}`);
@@ -45,8 +50,9 @@ const options = {};
 const rest = [];
 while (args.length) {
   const arg = args.shift();
-  if (/^--(ideas|code|out|ballots|absent|known|result|ref)$/.test(arg)) {
+  if (/^--(ideas|code|data|out|ballots|absent|known|result|ref)$/.test(arg)) {
     if (!args.length) fail(2, `${arg} needs a value`);
+    if (options[arg.slice(2)] !== undefined) fail(2, `repeated option: ${arg}`);
     options[arg.slice(2)] = args.shift();
   } else if (arg.startsWith('--')) fail(2, `unknown option: ${arg}`);
   else rest.push(arg);
@@ -70,13 +76,15 @@ function readJson(file, missing) {
     return fail(3, missing ?? `cannot read ${file}: ${error.code}`);
   }
   try {
-    return JSON.parse(content);
+    // Models wrap JSON in a code fence, and some Windows tools add a BOM.
+    return JSON.parse(content.replace(/^\uFEFF/, '').trim().replace(/^```\w*\s*\n([\s\S]*)\n```$/, '$1'));
   } catch (error) {
     return fail(3, `invalid JSON in ${file}: ${error.message}`);
   }
 }
 
 const isText = (value) => typeof value === 'string' && value.trim() !== '';
+const keyOf = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 
 function readIdeas() {
   const data = readJson(options.ideas);
@@ -85,11 +93,17 @@ function readIdeas() {
   if (!['ideias', 'lapidar'].includes(data?.mode)) problems.push('mode must be "ideias" or "lapidar"');
   if (ideas.length < 1 || ideas.length > 8) problems.push(`expected 1 to 8 ideas, got ${ideas.length}`);
   const ids = new Set();
+  const titles = new Set();
   ideas.forEach((idea, index) => {
     const name = idea?.id ?? `#${index + 1}`;
     if (!/^I\d+$/.test(idea?.id ?? '')) problems.push(`${name}: id must be I1, I2...`);
     if (ids.has(idea?.id)) problems.push(`${name}: repeated id`);
     ids.add(idea?.id);
+    if (isText(idea?.title)) {
+      if (titles.has(keyOf(idea.title))) problems.push(`${name}: repeated title`);
+      titles.add(keyOf(idea.title));
+    }
+    if (data.mode === 'lapidar' && idea?.original !== true && !isText(idea?.changes)) problems.push(`${name}: missing changes (what differs from the original)`);
     for (const field of TEXTS) if (!isText(idea?.[field])) problems.push(`${name}: missing ${field}`);
     for (const field of ['evidence', 'sources']) {
       if (!Array.isArray(idea?.[field]) || !idea[field].every(isText)) problems.push(`${name}: ${field} must be a list of texts`);
@@ -99,68 +113,107 @@ function readIdeas() {
     problems.push('lapidar needs exactly one idea with "original": true');
   }
   const questions = data?.questions ?? [];
-  if (!Array.isArray(questions) || !questions.every((q) => isText(q?.question) && Array.isArray(q.options) && isText(q.recommended))) {
-    problems.push('each question needs question, options and recommended');
+  if (!Array.isArray(questions) || !questions.every((q) => isText(q?.question) && Array.isArray(q.options) && isText(q.recommended) && ['undefined', 'boolean'].includes(typeof q.blocking))) {
+    problems.push('each question needs question, options, recommended and, if present, a boolean blocking');
   }
   if (problems.length) fail(3, `${options.ideas}: ${problems.join('; ')}`);
-  return { mode: data.mode, ideas, questions };
+  return { mode: data.mode, ideas, questions, ballot: data.ballot };
 }
 
-// Inside the code folder, an existing file, and a line the file has.
-function evidenceExists(entry, root) {
-  if (PROJECT_DATA.test(entry)) return true;
-  const [, path, line] = /^(.+?)(?::(\d+)(?:-\d+)?)?$/.exec(entry.trim());
+// "path", "path:2", "path:2:5", "path:2-9", "path#L2-L9", "path (linha 2)".
+const LOCATION = /^(.+?)(?:(?::|#L|\s*\(linhas?\s+)(\d+)(?::\d+)?(?:\s*(?:-|a)\s*L?(\d+))?\)?)?$/;
+
+// The evidence as "path:line" relative to the code, or null when there is no
+// such file or line there.
+function codeEvidence(text, root) {
+  const [, path, first, last] = LOCATION.exec(text) ?? [];
+  if (!path) return null;
   try {
-    const file = realpathSync(resolve(root, path));
+    const file = realpathSync(resolve(root, path.replaceAll('\\', '/')));
     const inside = relative(root, file);
-    if (!inside || inside.startsWith('..') || isAbsolute(inside) || !statSync(file).isFile()) return false;
-    return !line || (Number(line) >= 1 && Number(line) <= readFileSync(file, 'utf8').split('\n').length);
+    if (!inside || inside.startsWith('..') || isAbsolute(inside) || !statSync(file).isFile()) return null;
+    const lines = first ? readFileSync(file, 'utf8').split('\n').length : 0;
+    if (first && (Number(first) < 1 || Number(first) > lines || Number(last ?? first) > lines)) return null;
+    return inside.replaceAll('\\', '/') + (first ? `:${first}${last ? `-${last}` : ''}` : '');
   } catch {
-    return false;
+    return null;
   }
+}
+
+const plain = (text) => keyOf(text.replace(/[*_`]/g, ''));
+
+// Checked evidence, or null. A comment after it (" — ...", " (...)") is allowed.
+function checkEvidence(entry, root, data) {
+  const excerpt = PROJECT_DATA.exec(entry.trim())?.[1];
+  if (excerpt) {
+    const quoted = plain(/["“](.+?)["”]/s.exec(excerpt)?.[1] ?? excerpt).replace(/[.…]+$/, '');
+    return quoted.length >= MIN_EXCERPT && data.includes(quoted) ? entry.trim() : null;
+  }
+  const text = entry.replace(/[`"]/g, '').trim();
+  return codeEvidence(text, root) ?? codeEvidence(text.split(/\s+[—–-]\s+|\s+\(/)[0], root);
 }
 
 function ballot() {
-  need('ideas', 'code', 'out');
-  const data = readIdeas();
+  need('ideas', 'code', 'data', 'out');
+  const { mode, ideas: proposed, questions } = readIdeas();
   const root = attempt(() => realpathSync(options.code));
-  const ideas = data.ideas.map((idea) => {
-    const evidence = idea.evidence.filter((entry) => evidenceExists(entry, root));
+  const projectData = plain(attempt(() => readFileSync(options.data, 'utf8')));
+  const ideas = proposed.map((idea) => {
+    const evidence = idea.evidence.map((entry) => checkEvidence(entry, root, projectData)).filter(Boolean);
     return { ...idea, evidence, grounded: evidence.length > 0 };
   });
-  mkdirSync(options.out, { recursive: true });
-  writeFileSync(join(options.out, 'ideias.json'), `${JSON.stringify({ ...data, ideas }, null, 2)}\n`);
-  SEATS.forEach((seat, index) => {
-    // Another first idea for each seat: position must not decide the vote.
+  const id = randomUUID();
+  // Shuffled, then another first idea for each seat: neither the position nor
+  // the label may say which idea is the owner's, or decide the vote.
+  const shuffled = ideas.map((idea) => [Math.random(), idea]).sort((a, b) => a[0] - b[0]).map(([, idea]) => idea);
+  const bySeat = SEATS.map((seat, index) => {
     const start = Math.floor((index * ideas.length) / SEATS.length) || index % ideas.length;
-    const anonymous = [...ideas.slice(start), ...ideas.slice(0, start)]
-      .map(({ id, evidence, grounded, ...idea }) => ({
-        id, ...Object.fromEntries(TEXTS.map((field) => [field, idea[field]])), evidence, grounded,
+    return [seat, [...shuffled.slice(start), ...shuffled.slice(0, start)]];
+  });
+  const order = Object.fromEntries(bySeat.map(([seat, list]) => [seat, list.map((idea) => idea.id)]));
+  attempt(() => {
+    for (const name of ['votos', 'resultado.json', 'resultado.md', 'resultado.html']) rmSync(join(options.out, name), { recursive: true, force: true });
+    mkdirSync(options.out, { recursive: true });
+    writeFileSync(join(options.out, 'ideias.json'), `${JSON.stringify({ mode, ballot: { id, order }, ideas, questions }, null, 2)}\n`);
+    for (const [seat, list] of bySeat) {
+      const anonymous = list.map((idea, index) => ({
+        id: `V${index + 1}`, ...Object.fromEntries(TEXTS.map((field) => [field, idea[field]])), evidence: idea.evidence, grounded: idea.grounded,
       }));
-    writeFileSync(join(options.out, `cedula-${seat}.json`), `${JSON.stringify({ seat, ideas: anonymous }, null, 2)}\n`);
+      mkdirSync(join(options.out, 'votos', seat), { recursive: true });
+      writeFileSync(join(options.out, 'votos', seat, 'cedula.json'), `${JSON.stringify({ ballot: id, ideas: anonymous }, null, 2)}\n`);
+    }
   });
   console.log(`IDEAS=${ideas.length}\nUNGROUNDED=${ideas.filter((idea) => !idea.grounded).length}`);
 }
 
-function readVotes(ideas, absent) {
+// Votes of each seat by the real idea id.
+function readVotes(ideas, { id: ballotId, order }, absent) {
   const problems = [];
   const bySeat = {};
   for (const seat of SEATS.filter((name) => !absent.includes(name))) {
-    const file = join(options.ballots, `voto-${seat}.json`);
-    const votes = readJson(file, `${seat} did not vote (${file})`)?.votes;
+    const file = join(options.ballots, seat, 'voto.json');
+    const cast = readJson(file, `${seat} did not vote (${file})`);
+    if (cast?.ballot !== ballotId) problems.push(`${seat}: the vote is for another ballot ("ballot" must be copied from cedula.json)`);
+    if (cast?.seat !== seat) problems.push(`${seat}: the vote is signed by another seat (${cast?.seat})`);
     bySeat[seat] = {};
-    for (const vote of Array.isArray(votes) ? votes : []) if (vote?.id) bySeat[seat][vote.id] = vote;
+    for (const vote of Array.isArray(cast?.votes) ? cast.votes : []) {
+      const id = order[seat][/^V([1-9]\d*)$/.exec(vote?.id ?? '')?.[1] - 1];
+      if (!id) problems.push(`${seat}: no such idea: ${vote?.id}`);
+      else if (bySeat[seat][id]) problems.push(`${seat}: more than one vote for ${vote.id}`);
+      else bySeat[seat][id] = vote;
+    }
     for (const { id } of ideas) {
       const vote = bySeat[seat][id];
+      const label = `V${order[seat].indexOf(id) + 1}`;
       if (!vote) {
-        problems.push(`${seat}: no vote for ${id}`);
+        problems.push(`${seat}: no vote for ${label}`);
         continue;
       }
       for (const field of ['value', 'effort', 'confidence']) {
-        if (!Number.isInteger(vote[field]) || vote[field] < 1 || vote[field] > 5) problems.push(`${seat}: ${id} ${field} must be 1 to 5`);
+        if (!Number.isInteger(vote[field]) || vote[field] < 1 || vote[field] > 5) problems.push(`${seat}: ${label} ${field} must be 1 to 5`);
       }
-      if (!STANCES.includes(vote.stance)) problems.push(`${seat}: ${id} stance must be ${STANCES.join(', ')}`);
-      if (!isText(vote.objection)) problems.push(`${seat}: ${id} has no objection`);
+      if (!STANCES.includes(vote.stance)) problems.push(`${seat}: ${label} stance must be ${STANCES.join(', ')}`);
+      if (!isText(vote.objection)) problems.push(`${seat}: ${label} has no objection`);
     }
   }
   if (problems.length) fail(3, problems.join('; '));
@@ -172,10 +225,13 @@ const round = (value) => Math.round(value * 100) / 100;
 
 function tally() {
   need('ideas', 'ballots', 'out');
-  const { mode, ideas, questions } = readIdeas();
+  const { mode, ideas, questions, ballot: cast } = readIdeas();
+  if (!cast?.id || !cast.order || ideas.some((idea) => typeof idea.grounded !== 'boolean')) {
+    fail(3, `${options.ideas} did not go through "ballot": use the ideias.json it wrote`);
+  }
   const absent = (options.absent ?? '').split(',').filter(Boolean);
   if (absent.length > 1 || absent.some((seat) => !SEATS.includes(seat))) fail(3, 'at most one known seat may be absent');
-  const bySeat = readVotes(ideas, absent);
+  const bySeat = readVotes(ideas, cast, absent);
   const ranking = ideas.map((idea) => {
     const votes = Object.entries(bySeat).map(([seat, all]) => {
       const { value, effort, confidence, stance, objection } = all[idea.id];
@@ -193,7 +249,9 @@ function tally() {
   const split = ranking.reduce((widest, idea) => (idea.spread > widest.spread ? idea : widest), { spread: 0 });
   const harshest = split.votes?.reduce((lowest, vote) => (vote.value < lowest.value ? vote : lowest));
   const dissent = harshest ? { id: split.id, title: split.title, seat: harshest.seat, objection: harshest.objection, spread: split.spread } : null;
-  const result = { mode, ranking, dissent, questions, absent };
+  const top = ranking[0].outcome === 'recomendada' ? ranking.filter((idea) => idea.outcome === 'recomendada' && idea.score === ranking[0].score) : [];
+  const tie = top.length > 1 ? top.map((idea) => idea.id) : [];
+  const result = { mode, ranking, dissent, tie, questions, absent };
 
   mkdirSync(options.out, { recursive: true });
   writeFileSync(join(options.out, 'resultado.json'), `${JSON.stringify(result, null, 2)}\n`);
@@ -202,7 +260,7 @@ function tally() {
   console.log([
     `RECOMMENDED=${ranking.filter((idea) => idea.outcome === 'recomendada').length}`,
     `REJECTED=${ranking.filter((idea) => idea.outcome === 'rejeitada').length}`,
-    `TOP=${ranking[0].outcome === 'recomendada' ? ranking[0].id : 'none'}`, `DISSENT=${dissent?.id ?? 'none'}`,
+    `TOP=${top[0]?.id ?? 'none'}`, `TIE=${tie.join(',') || 'none'}`, `DISSENT=${dissent?.id ?? 'none'}`,
     `QUESTIONS=${questions.filter((question) => question.blocking).length}`,
   ].join('\n'));
 }
@@ -211,15 +269,18 @@ function tally() {
 
 const SEAT_NAMES = { usuario: 'Quem usa', negocio: 'Negócio', engenharia: 'Engenharia', cetico: 'Cético' };
 const HEADINGS = { ideias: 'Ideias do conselho', lapidar: 'Ideia lapidada' };
+const TIE_NOTE = (tie) => `Empate em primeiro: as ${tie.length} primeiras têm a mesma pontuação; vem antes a que dividiu menos as vozes.`;
 const badgeOf = (idea) => [idea.outcome, idea.original && 'ideia original', idea.grounded === false && 'sem evidência no projeto'].filter(Boolean);
 
-function markdown({ mode, ranking, dissent, questions, absent }) {
+function markdown({ mode, ranking, dissent, tie, questions, absent }) {
   return `${[
     `# ${HEADINGS[mode]}`, '',
     ...ranking.flatMap((idea, index) => [
       `${index + 1}. **${idea.title}** (${badgeOf(idea).join(', ')}) — ${idea.proposal}`,
       `   Valor ${idea.value}, esforço ${idea.effort}, confiança ${idea.confidence}. Primeiro passo: ${idea.firstStep}`,
+      ...(idea.changes ? [`   O que muda em relação à original: ${idea.changes}`] : []),
     ]), '',
+    ...(tie.length ? [TIE_NOTE(tie), ''] : []),
     dissent ? `**Maior discordância:** "${dissent.title}". ${SEAT_NAMES[dissent.seat]}: ${dissent.objection}` : '**Sem discordância de valor entre as vozes.**',
     ...(questions.length ? ['', '**Perguntas para o dono:**', ...questions.map((q) => `- ${q.question} (${q.options.join(' / ')}; sugerido: ${q.recommended})`)] : []),
     ...(absent.length ? ['', `Não votou: ${absent.map((seat) => SEAT_NAMES[seat]).join(', ')}.`] : []),
@@ -228,11 +289,11 @@ function markdown({ mode, ranking, dissent, questions, absent }) {
 
 const esc = (value) => String(value).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-function html({ mode, ranking, dissent, questions, absent }) {
+function html({ mode, ranking, dissent, tie, questions, absent }) {
   const card = (idea, index) => `<section class="${idea.outcome}">
 <h2>${index + 1}. ${esc(idea.title)}</h2>
 <p class="tags">${badgeOf(idea).map((badge) => `<span>${esc(badge)}</span>`).join(' ')}</p>
-<dl><dt>Problema</dt><dd>${esc(idea.problem)}</dd><dt>Proposta</dt><dd>${esc(idea.proposal)}</dd><dt>Para quem</dt><dd>${esc(idea.audience)}</dd>
+<dl><dt>Problema</dt><dd>${esc(idea.problem)}</dd><dt>Proposta</dt><dd>${esc(idea.proposal)}</dd>${idea.changes ? `<dt>O que muda em relação à original</dt><dd>${esc(idea.changes)}</dd>` : ''}<dt>Para quem</dt><dd>${esc(idea.audience)}</dd>
 <dt>Primeiro passo</dt><dd>${esc(idea.firstStep)}</dd><dt>Como saber se deu certo</dt><dd>${esc(idea.successMetric)}</dd>
 <dt>Evidência</dt><dd>${idea.evidence.length ? idea.evidence.map((e) => `<code>${esc(e)}</code>`).join(' ') : 'nenhuma: é opinião'}</dd></dl>
 <div class="scroll"><table><thead><tr><th>Voz</th><th>Valor</th><th>Esforço</th><th>Confiança</th><th>Posição</th><th>Maior objeção</th></tr></thead><tbody>
@@ -253,6 +314,7 @@ dt{color:var(--muted);font-size:13px;margin-top:10px}dd{margin:0}code{font-size:
 </style></head><body><h1>${HEADINGS[mode]}</h1>
 <aside>${dissent ? `<strong>Maior discordância:</strong> ${esc(dissent.title)}. ${esc(SEAT_NAMES[dissent.seat])}: ${esc(dissent.objection)}` : 'As vozes deram o mesmo valor a cada ideia.'}</aside>
 ${questions.length ? `<section><h2>Perguntas para você</h2><ul>${questions.map((q) => `<li>${esc(q.question)} <em>${q.options.map(esc).join(' / ')}</em>. Sugerido: ${esc(q.recommended)}${q.why ? ` (${esc(q.why)})` : ''}</li>`).join('')}</ul></section>` : ''}
+${tie.length ? `<p>${TIE_NOTE(tie)}</p>` : ''}
 ${ranking.map(card).join('\n')}
 <p>Notas de 1 a 5. Ordem: valor + confiança − esforço. Metade ou mais das vozes contra: rejeitada.${absent.length ? ` Não votou: ${absent.map((seat) => esc(SEAT_NAMES[seat])).join(', ')}.` : ''}</p>
 </body></html>
@@ -260,8 +322,6 @@ ${ranking.map(card).join('\n')}
 }
 
 // --- ideas already proposed --------------------------------------------------
-
-const keyOf = (title) => title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 
 function known() {
   need('known');

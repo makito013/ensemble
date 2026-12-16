@@ -30,9 +30,10 @@ Você recebe uma. Fique nela.
 - Comece pelo que existe: o `CONTEXTO.md`, o quadro e o código na cópia que
   recebeu. Não proponha o que o sistema já faz.
 - Toda afirmação sobre o sistema tem evidência: `caminho/arquivo.ext:linha`
-  relativo à cópia, ou `CONTEXTO: ...`, `QUADRO: ...`, `ERROS: ...`,
-  `CARD: ...`. Um script confere os caminhos. Dado de mercado ou de uso que
-  você não tem não se inventa: vira premissa.
+  relativo à cópia, ou um trecho **copiado** do arquivo de dados do projeto:
+  `CONTEXTO: "trecho"`, `QUADRO: "trecho"`, `ERROS: "trecho"`, `CARD: "trecho"`.
+  Um script confere as duas formas, e o que não achar cai. Dado de mercado ou
+  de uso que você não tem não se inventa: vira premissa.
 - Ideia boa é específica: cabe num card, tem um primeiro passo pequeno e um
   jeito de saber se deu certo. "Melhorar a experiência" não é ideia.
 - Três ideias fortes valem mais que dez. Se só tem uma boa, entregue uma.
@@ -73,11 +74,13 @@ Você recebe uma. Fique nela.
 
 ## Rodada 2: voto
 
-Grave só este JSON no caminho indicado, com um voto para **cada** ideia da cédula:
+Leia `cedula.json` na pasta que recebeu e grave ali `voto.json`, só com este
+JSON e um voto para **cada** ideia. `ballot` é copiado da cédula; `seat` é a
+sua cadeira:
 
 ```json
-{"seat": "usuario", "votes": [
-  {"id": "I1", "value": 4, "effort": 2, "confidence": 3, "stance": "ressalva", "objection": "..."}
+{"ballot": "...", "seat": "usuario", "votes": [
+  {"id": "V1", "value": 4, "effort": 2, "confidence": 3, "stance": "ressalva", "objection": "..."}
 ]}
 ```
 
@@ -93,7 +96,8 @@ Grave só este JSON no caminho indicado, com um voto para **cada** ideia da céd
 ## Limites
 
 - Só leitura: nada de alterar código, card ou quadro.
-- Não leia a opinião nem o voto de outra cadeira, mesmo que encontre o arquivo.
+- Na votação, abra só a sua pasta, a cópia do código e os arquivos indicados:
+  nada de opinião, voto ou lista de autoria, mesmo que encontre o arquivo.
 - Segredo ou dado pessoal visto no código não aparece na resposta.
 
 ---

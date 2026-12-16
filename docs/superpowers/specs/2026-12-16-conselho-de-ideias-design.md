@@ -14,14 +14,15 @@ Os dois seguem o contrato de `agentes/AUTONOMO.md` e não desenvolvem nada.
 
 1. **Opinião e voto às cegas.** Num debate em grupo, a primeira opinião puxa
    as outras. Aqui cada voz é um subagente novo, e a cédula não diz de quem é
-   a ideia e muda de ordem entre as cadeiras.
+   a ideia, tem rótulos próprios e muda de ordem entre as cadeiras. O voto
+   leva o número da cédula: voto velho nunca conta numa cédula nova.
 2. **Quatro cadeiras:** quem usa, negócio, engenharia e cético. O cético tem
    de considerar "não fazer" e "tirar em vez de pôr".
 3. **Quem soma é um script** (`council.mjs`). O mediador só junta e escreve;
    nenhum modelo escolhe a vencedora. Metade das vozes contra rejeita.
 4. **A maior discordância aparece sempre**, com a objeção de quem mais discordou.
-5. **Evidência conferida:** caminho citado que não existe no código cai; ideia
-   sem evidência nenhuma é marcada e não vira card.
+5. **Evidência conferida:** caminho que não existe no código e trecho que não
+   está nos dados do projeto caem; ideia sem evidência nenhuma é marcada e não vira card.
 6. **Em lapidar, a ideia original disputa** com as versões melhoradas. Sem
    isso, o conselho sempre "melhoraria", mesmo quando a original é melhor.
 7. **Registro do que já foi proposto** (`.agents/ideias/conhecidas.json`). A

@@ -43,11 +43,26 @@ for c in ballot tally known record mark; do check "$F" "council.mjs $c" "fluxo u
 for k in TOP QUESTIONS; do check "$F" "$k" "fluxo lê $k"; grep -q "\`$k=" "$S" && pass "script imprime $k" || bad "script não imprime $k"; done
 for seat in usuario negocio engenharia cetico; do check "$F" "\`$seat\`" "fluxo cita $seat"; check "$A/CONSELHEIRO.md" "\`$seat\`" "persona tem a cadeira $seat"; grep -q "'$seat'" "$S" && pass "script tem $seat" || bad "script sem $seat"; done
 
-# The JSON examples in the personas are accepted by the script once filled in.
+# Handoffs: each step gets what it needs, with the arguments the scripts want.
+check "$F" 'refresh-lock <id> <token>' "refresh-lock com os argumentos"
+check "$F" 'nunca leia a pasta do projeto no lugar' "sem cópia do código, para"
+check "$F" '`00-demanda.md` e `00-decisoes.md` → `$S/propostas.json`' "Mediador recebe a demanda e as respostas"
+check "$F" 'as opiniões são as de `$RUN/rodada-1`' "rodada 2 reaproveita as opiniões"
+check "$A/MEDIADOR.md" 'Pergunta respondida não volta' "pergunta respondida não volta"
+check "$F" '**Registro**, antes de publicar ou criar qualquer coisa' "registra antes de criar cards"
+
+# The flow commands, literally, over the JSON examples of the personas.
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT; cd "$TMP"
 block() { tr -d '\r' <"$1" | awk '/^```json/{on=1;next} /^```/{on=0} on'; }
-block "$A/MEDIADOR.md" >ideas.json; mkdir -p code/src v; seq 20 >code/src/x.ts
-node "$S" ballot --ideas ideas.json --code code --out v >/dev/null && pass "exemplo do Mediador é aceito pelo script" || bad "exemplo do Mediador recusado"
-for seat in usuario negocio engenharia cetico; do block "$A/CONSELHEIRO.md" >"v/voto-$seat.json"; done
-node "$S" tally --ideas v/ideias.json --ballots v --out r >/dev/null && pass "exemplo de voto é aceito pelo script" || bad "exemplo de voto recusado"
+S_DIR="s"; mkdir -p code/src "$S_DIR"; seq 20 >code/src/x.ts; : >"$S_DIR/dados.txt"
+# command <name> — from the flow text, with the placeholders filled in
+command_of() { tr -d '\r' <"$F" | tr '\n' ' ' | tr -s ' ' | grep -oE "\`council.mjs $1 [^\`]*\`" | head -1 | tr -d '`' | sed 's/^council.mjs //; s/<cópia>/code/; s/\$S/s/g; s/<referência deste cartão>/card-1/'; }
+block "$A/MEDIADOR.md" >s/propostas.json
+node "$S" $(command_of ballot) >/dev/null && pass "ballot do fluxo aceita o exemplo do Mediador" || bad "ballot do fluxo recusou o exemplo"
+for seat in usuario negocio engenharia cetico; do
+  id="$(sed -n 's/.*"ballot": "\(.*\)".*/\1/p' "s/votos/$seat/cedula.json")"
+  block "$A/CONSELHEIRO.md" | sed "s/\"ballot\": \"...\"/\"ballot\": \"$id\"/; s/\"usuario\"/\"$seat\"/" >"s/votos/$seat/voto.json"
+done
+node "$S" $(command_of tally) >/dev/null && pass "tally do fluxo aceita o exemplo de voto" || bad "tally do fluxo recusou o exemplo"
+node "$S" $(command_of record) && node "$S" $(command_of known) | grep -q 'card-1' && pass "record e known do fluxo funcionam" || bad "record/known do fluxo"
 if [[ "$fail" -eq 0 ]]; then echo "ALL PASS"; else exit 1; fi
