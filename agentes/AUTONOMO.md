@@ -2,7 +2,7 @@
 
 Carregado sob demanda: por todo comando autônomo
 (`/orquestrador-refinamento`, `/orquestrador-dev`, `/orquestrador-qa`,
-`/orquestrador-ajustar-pr`). Um comando autônomo é chamado por uma
+`/orquestrador-ajustar-pr`, `/orquestrador-erros`). Um comando autônomo é chamado por uma
 plataforma externa (ou por alguém que não vai ficar no chat), recebe a
 instrução pronta, faz o trabalho inteiro e encerra com uma linha de status.
 A plataforma cuida de agendar, escolher o cartão e montar a instrução; aqui
@@ -154,7 +154,7 @@ ordem, antes de qualquer trabalho:
    `bash ~/agentes-pipeline/agentes/scripts/pipeline-status.sh --run-dir "$RUN"`.
 
 **Cada responsabilidade tem o seu estado.** Os comandos depois do
-refinamento usam `board.sh run-dir <id> <dev|qa|ajustar-pr>` e guardam nessa
+refinamento usam `board.sh run-dir <id> <dev|qa|ajustar-pr|erros>` e guardam nessa
 pasta tudo o que aqui está descrito na pasta do cartão: `entrega.md`, e
 `Rodada` e `Fechamento` no cabeçalho de `PIPELINE-STATE.md`. Assim um cartão
 já refinado não parece já desenvolvido. A trava é uma só por cartão.
@@ -235,4 +235,6 @@ Ao concluir: mova o card <id> para <coluna de destino>.
 Os outros comandos recebem a mesma instrução. `/orquestrador-qa` aceita mais
 uma linha (`Se reprovar: mova o card <id> para <coluna>`) e o endereço da
 aplicação, se ela já estiver no ar; `/orquestrador-ajustar-pr` recebe o número
-ou o link do PR.
+ou o link do PR; `/orquestrador-erros`, a origem dos logs e o período (`Logs:
+grupo <nome>, perfil <perfil>, região <região>, últimas 24h`) e, se for o
+caso, `Crie um card por erro em <coluna> com <ferramenta>`.

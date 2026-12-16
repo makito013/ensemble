@@ -165,7 +165,7 @@ regra é o mesmo nas quatro.
 
 **Cobertura de comandos:** Codex e Cursor têm uma skill para cada comando do
 lado Claude — `orquestrador`, `init-project`, `orquestrador-ajustar-pr`,
-`orquestrador-atualizar`, `orquestrador-dev`, `orquestrador-fix`,
+`orquestrador-atualizar`, `orquestrador-dev`, `orquestrador-erros`, `orquestrador-fix`,
 `orquestrador-init`, `orquestrador-plan`, `orquestrador-pr`,
 `orquestrador-qa`, `orquestrador-quadro`, `orquestrador-refinamento`, `orquestrador-refinar`, `orquestrador-status`,
 `orquestrador-team` e `time-design` —, todas só por
@@ -194,19 +194,21 @@ agentes-pipeline/
 │   ├── ARQUITETO.md
 │   ├── BDD.md
 │   ├── DESIGNER.md
+│   ├── DIAGNOSTICADOR.md
 │   ├── DEV.md
 │   ├── ORQUESTRADOR.md     ← núcleo, carregado a cada /orquestrador
 │   ├── PIPELINE.md         ← núcleo
 │   ├── REFINADOR.md        ← fecha o Time de Refinamento
 │   ├── MODELOS.md, TIME-DESIGN-FLOW.md, PLAN-FLOW.md,
 │   │   REFINAMENTO-FLOW.md, QUADRO.md, AUTONOMO.md,
-│   │   DESENVOLVIMENTO-FLOW.md,
+│   │   DESENVOLVIMENTO-FLOW.md, ERROS-FLOW.md,
 │   │   APRENDIZADOS.md, TEMPLATES.md, LOCAL.md   ← documentos lidos só sob demanda
 │   ├── scripts/            ← agent-local.sh (o que o projeto customiza),
 │   │                         detect-projects.sh, pipeline-status.sh,
 │   │                         review-input.sh, design-snapshot.mjs,
 │   │                         card-worktree.sh, verify.sh, verdict.sh,
 │   │                         pr-feedback.mjs (do cartão ao PR),
+│   │                         log-digest.mjs (erros dos logs),
 │   │                         board.sh (quadro), render-refinement.mjs +
 │   │                         refinement-template.html (documento fixo)
 │   ├── PO.md
@@ -236,7 +238,7 @@ agentes-pipeline/
 │
 └── gemini/                 ← formato Antigravity / Gemini CLI
     ├── README.md           ← instruções específicas do Antigravity (árvore completa)
-    └── skills/             ← 40 skills: pipeline, comandos auxiliares,
+    └── skills/             ← 42 skills: pipeline, comandos auxiliares,
                               Time de Design e continuidade
 ```
 
@@ -477,6 +479,27 @@ Três comandos seguem o mesmo contrato (perguntas no card, última linha
 - **No PR, só vale pedido de quem é do repositório.** Comentário de bot é
   avaliado; de terceiros é só listado.
 - Precisa do `gh` autenticado com permissão de escrita no repositório.
+
+### Erros de produção, direto dos logs
+
+`/orquestrador-erros` lê os logs, separa os erros distintos e diagnostica os
+novos. Fluxo em `agentes/ERROS-FLOW.md`.
+
+- **Entrada:** um grupo de logs do CloudWatch (com perfil, região e período)
+  ou um arquivo. Pode ficar numa seção "Logs" do `.agents/CONTEXTO.md`.
+- **Saída:** relatório com causa provável, confiança, gravidade e o card
+  sugerido para cada erro. Ele **não corrige nada**; o card segue para
+  `/orquestrador-dev` se você quiser.
+- **Nenhum modelo lê o log cru.** Um script filtra, agrupa e mascara e-mail,
+  documento, telefone, token e senha antes. Dentro de JSON, todo texto é
+  escondido, menos os campos técnicos. Fora dele a máscara é por padrão de
+  texto e **não reconhece nome de pessoa em frase solta**: reduz o risco, não
+  garante log limpo.
+- **Na AWS, só leitura** (`aws logs filter-log-events`), com o perfil que você
+  indicar. Credencial expirada encerra com `STATUS=PRECISA_DE_HUMANO`.
+- **Não repete:** o que já foi reportado fica em
+  `.agents/erros/conhecidos.json`, e a execução seguinte só traz o que é novo
+  ou o que voltou depois de resolvido.
 
 ### Quadro de tarefas (contexto descentralizado)
 
