@@ -4,13 +4,15 @@
 # Run from the project root; the board and the run state stay there.
 #
 # Usage:
-#   card-worktree.sh create <id> [--branch <name> | --existing <name>]
+#   card-worktree.sh create <id> [--branch <name> | --existing <name> | --detached]
 #       default branch: feat/<id>, cut from the published default branch.
 #       --branch: create it, or check it out as it is if it exists.
 #       --existing: the branch of a pull request. The copy has exactly what is
 #       published: an old local branch is fast-forwarded; refused when the
 #       branch is not on origin, origin cannot be read, or the local branch has
 #       commits that were never pushed.
+#       --detached: a copy only to read the published default branch, with no
+#       branch of its own; calling again brings it up to date.
 #       Calling again returns the same copy; refused if it is on another branch.
 #       Prints:
 #         STATE=new|existing  WORKTREE=<absolute path>  BRANCH=  BASE_BRANCH=
@@ -95,7 +97,7 @@ forget_lost_copies() {
 }
 
 cmd_create() {
-  local id="${1:-}" branch="" existing=no base path start current state=new fetch=no-remote
+  local id="${1:-}" branch="" existing=no detached=no base path start current state=new fetch=no-remote
   valid_id "$id"; shift
   while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -103,9 +105,11 @@ cmd_create() {
         [[ -n "${2:-}" && -z "$branch" ]] || usage
         if [[ "$1" == --existing ]]; then existing=yes; fi
         branch="$2"; shift 2 ;;
+      --detached) detached=yes; shift ;;
       *) usage ;;
     esac
   done
+  [[ $detached == no || -z "$branch" ]] || usage
   if git remote get-url origin >/dev/null 2>&1; then
     if git fetch --quiet origin 2>/dev/null; then fetch=ok; else fetch=failed; fi
   fi
@@ -116,8 +120,28 @@ cmd_create() {
   if [[ -e "$path/.git" ]]; then
     state=existing
     current="$(git -C "$path" rev-parse --abbrev-ref HEAD)"
+    if [[ "$current" == HEAD ]]; then
+      [[ -z "$branch" ]] || die 1 "the copy of $id is read-only, not on $branch"
+      detached=yes
+    elif [[ $detached == yes ]]; then
+      die 1 "the copy of $id is on $current, not read-only"
+    fi
     [[ -z "$branch" || "$branch" == "$current" ]] || die 1 "the copy of $id is on $current, not on $branch"
     branch="$current"
+  fi
+  if [[ $detached == yes ]]; then
+    if [[ $state == new ]]; then
+      forget_lost_copies
+      mkdir -p "$DIR"
+      bash "$HERE/agent-local.sh" ensure-ignored "$DIR"
+      git worktree add -q --detach "$path" "$start" >&2 || die 1 "cannot create the read-only copy"
+    else
+      git -C "$path" checkout -q --detach "$start" >&2 || die 1 "cannot update $path"
+    fi
+    start="$(git -C "$path" rev-parse HEAD)"
+    printf '%s\n' "STATE=$state" "WORKTREE=$(native_path "$(cd "$path" && pwd -P)")" "BRANCH=" \
+      "BASE_BRANCH=$base" "BASE=$start" "HEAD=$start" "FETCH=$fetch"
+    return 0
   fi
   branch="${branch:-feat/$id}"
   refuse_main "$branch" "$base"

@@ -107,6 +107,13 @@ grep -q '/fora$' <<<"$(git worktree list --porcelain | sed -n 's/^worktree //p')
 # --- .agents/ versioned: the copies still stay out of git ---
 V="$TMP/versionado"; git clone -q "$TMP/r.git" "$V"; (cd "$V"; mkdir .agents; echo c >.agents/CONTEXTO.md; git add -f .agents; git commit -qm c; bash "$S" create v1 >/dev/null 2>&1); eq "$(git -C "$V" status --porcelain)" "" "com .agents/ versionado as cópias não aparecem no git"
 
+# --- a copy only to read the published code: no branch ---
+nb="$(git branch | wc -l)"; o="$(bash "$S" create d1 --detached)"; eq "$?" 0 "cria cópia só de leitura"
+eq "$(val BRANCH "$o")|$(val HEAD "$o")" "|$(git rev-parse origin/develop)" "sem branch, no código publicado"; eq "$(git branch | wc -l)" "$nb" "nenhuma branch nova"
+git -C "$TMP/r.git" update-ref refs/heads/develop "$(git rev-parse origin/pr-2)"; o="$(bash "$S" create d1 --detached)"; eq "$(val STATE "$o")|$(val HEAD "$o")" "existing|$(git rev-parse origin/pr-2)" "chamar de novo atualiza"
+bash "$S" create d1 --branch x/y >/dev/null 2>&1; eq "$?" 1 "cópia de leitura não vira cópia de trabalho"; bash "$S" create c9 --detached >/dev/null 2>&1; eq "$?" 1 "nem o contrário"
+bash "$S" push d1 >/dev/null 2>&1; eq "$?" 1 "cópia de leitura não envia nada"; bash "$S" remove d1 >/dev/null; eq "$?" 0 "e sai sem deixar rastro"
+
 # --- offline, and outside git ---
 git remote set-url origin "$TMP/nao-existe.git"; o="$(bash "$S" create c8 2>/dev/null)"; eq "$?|$(val FETCH "$o")" "0|failed" "sem rede cria e avisa"
 bash "$S" create c10 --existing pr-1 >/dev/null 2>&1; eq "$?" 1 "sem rede, --existing recusa"
