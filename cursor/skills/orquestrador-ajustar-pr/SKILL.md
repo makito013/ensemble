@@ -1,0 +1,35 @@
+---
+name: orquestrador-ajustar-pr
+description: Ajuste autônomo de PR — lê os comentários de revisão pendentes e a CI que falhou, aplica as correções na branch do PR, responde cada comentário e encerra com uma linha STATUS=. Só obedece a quem é do repositório; nunca faz merge. Gatilho sempre manual, nunca automático.
+disable-model-invocation: true
+---
+
+# orquestrador-ajustar-pr
+
+Dispatcher fino. As instruções deste comando não vivem aqui: elas estão em
+`~/agentes-pipeline/commands/orquestrador-ajustar-pr.md`, na instalação global da máquina —
+fonte única, compartilhada por todas as IAs e todos os projetos.
+
+`disable-model-invocation: true` no frontmatter é intencional: esta skill nunca
+dispara sozinha por relevância de contexto. Ela aparece na lista de `/` e só
+roda quando o usuário a chama pelo nome (`/orquestrador-ajustar-pr`).
+
+## O que fazer
+
+1. Leia integralmente `~/agentes-pipeline/commands/orquestrador-ajustar-pr.md`. Ignore o frontmatter YAML
+   (`description`, `argument-hint`, `model`): é metadado do Claude Code.
+   Pelo mesmo motivo, onde o corpo mandar passar `model: "haiku"`,
+   `"sonnet"`, `"opus"` ou `claude-*` a um subagente, não passe: leia
+   como nível de esforço e deixe o subagente no modelo desta sessão
+   (`~/agentes-pipeline/agentes/MODELOS.md`, "Fora do Claude Code"). Nunca troque de provedor
+   por conta própria; só a escolha do usuário muda o modelo
+   (`~/agentes-pipeline/agentes/MODELOS.md`, "Escolha do usuário (passo Modelos)").
+2. Siga as instruções do corpo desse arquivo, tratando cada `$ARGUMENTS`
+   como o texto que o usuário passou junto com o comando (vazio se ele não
+   passou nada).
+3. Onde o arquivo citar outro comando (`/orquestrador`, `/init-project` …),
+   o equivalente aqui é a skill de mesmo nome na lista de `/`.
+
+Se `~/agentes-pipeline/commands/orquestrador-ajustar-pr.md` não existir, pare e reporte: a
+instalação global está ausente ou desatualizada nesta máquina (rode o
+`install.sh` do repositório do pipeline).

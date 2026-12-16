@@ -14,7 +14,7 @@
 #   where                         print "<mode> <dir>" (mode: local|shared)
 #   new <slug> <title...>         create a card (status: refinando), print its id
 #   set <id> <field> <value...>   set a header field (Status, Responsável, Branch, Tier, Perfil, Refinamento,
-#                                 Externo, Fechamento, Rodada)
+#                                 Externo, Fechamento, Rodada, PR)
 #   log <id> <message...>         append a line to the card's "## Log"
 #   attach <id> <file...>         copy files into the card's planejamento/ folder
 #   show <id>                     print the card
@@ -25,7 +25,8 @@
 # Autonomous (unattended) runs — see ~/agentes-pipeline/agentes/AUTONOMO.md:
 #   find-external <ref...>        print the id of the card whose "Externo" field is exactly <ref>
 #   claim <ref> <slug> <title...> atomic find-or-create by external ref; prints "existing <id>" or "new <id>"
-#   run-dir <id>                  create if needed and print the card's own working folder
+#   run-dir <id> [<task>]         create if needed and print the card's own working folder; each
+#                                 responsibility after refinement has its own (dev, qa, ajustar-pr)
 #   lock <id> [max-age-minutes]   take the card's run lock (default max age: 180) and print its
 #                                 token; exit 1 if another run holds it
 #   unlock <id> <token>           release the card's run lock, only if <token> still owns it
@@ -45,7 +46,7 @@ LOCAL_DIR="$ROOT/.agents/quadro"
 SHARED_DIR="$ROOT/.agents-shared"
 SHARED_REL=".agents-shared"
 STATUSES="refinando pronto em-andamento em-revisao bloqueada concluida cancelada"
-FIELDS="Status Responsável Branch Tier Perfil Refinamento Externo Fechamento Rodada"
+FIELDS="Status Responsável Branch Tier Perfil Refinamento Externo Fechamento Rodada PR"
 LOCK_MAX_AGE_MINUTES=180
 
 usage() { sed -n '2,/^# Exit codes/p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
@@ -437,11 +438,11 @@ cmd_claim() {
 }
 
 cmd_run_dir() {
-  [[ $# -eq 1 ]] || usage
+  [[ $# -eq 1 || ( $# -eq 2 && "${2:-}" =~ ^[a-z][a-z-]*$ ) ]] || usage
   local file dir
   file="$(card_path "$1")"
   ensure_run_ignore
-  dir="$(dirname "$file")/run"
+  dir="$(dirname "$file")/run${2:+/$2}"
   mkdir -p "$dir"
   echo "$dir"
 }

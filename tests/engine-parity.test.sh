@@ -40,8 +40,9 @@ has_heading() { headings "$2" | grep -qxF -- "$1"; }
 #   MODELOS                    -> read as-is from .agents/MODELOS.md
 #   APRENDIZADOS, TEMPLATES    -> read as-is from .agents/ (source-side docs)
 #   QUADRO, REFINAMENTO-FLOW   -> read as-is from .agents/ by gemini/skills/orquestrador
+#   DESENVOLVIMENTO-FLOW       -> read as-is by the autonomous command skills
 #   AUTONOMO                   -> read as-is from .agents/ by the autonomous command skills
-DOC_ONLY=" APRENDIZADOS AUTONOMO LOCAL MODELOS PIPELINE PLAN-FLOW QUADRO REFINAMENTO-FLOW TEMPLATES TIME-DESIGN-FLOW "
+DOC_ONLY=" APRENDIZADOS AUTONOMO DESENVOLVIMENTO-FLOW LOCAL MODELOS PIPELINE PLAN-FLOW QUADRO REFINAMENTO-FLOW TEMPLATES TIME-DESIGN-FLOW "
 
 personas=()
 for f in "$ROOT"/agentes/*.md; do
@@ -124,6 +125,12 @@ REVISOR|revisor|Modo lente (escalas padrão, rigorosa e mega)
 REVISOR|revisor|Modo verificador (fecha a volta)
 REVISOR|revisor|Modo verificação (2ª volta, depois de retrabalho)
 REVISOR|revisor|Bloqueantes da volta anterior
+QA-NAVEGADOR|qa-navegador|Missão
+QA-NAVEGADOR|qa-navegador|Como você testa
+QA-NAVEGADOR|qa-navegador|Limites
+QA-NAVEGADOR|qa-navegador|O que você entrega
+QA-NAVEGADOR|qa-navegador|Veredito
+QA-NAVEGADOR|qa-navegador|Quando você reprova
 SEGURANCA|seguranca|O que você entrega
 SEGURANCA|seguranca|Checklist OWASP Top 10
 SEGURANCA|seguranca|Análise por perfil de risco

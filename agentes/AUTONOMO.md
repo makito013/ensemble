@@ -1,7 +1,8 @@
 # Modo autônomo — contrato comum
 
-Carregado sob demanda: por todo comando autônomo (hoje,
-`/orquestrador-refinamento`). Um comando autônomo é chamado por uma
+Carregado sob demanda: por todo comando autônomo
+(`/orquestrador-refinamento`, `/orquestrador-dev`, `/orquestrador-qa`,
+`/orquestrador-ajustar-pr`). Um comando autônomo é chamado por uma
 plataforma externa (ou por alguém que não vai ficar no chat), recebe a
 instrução pronta, faz o trabalho inteiro e encerra com uma linha de status.
 A plataforma cuida de agendar, escolher o cartão e montar a instrução; aqui
@@ -116,6 +117,7 @@ de um resumo de até 200 caracteres:
 | `STATUS=ENTRADA_INSUFICIENTE` | Falta algo que pergunta não resolve (cartão não encontrado, instrução sem demanda) | Não |
 | `STATUS=PRECISA_DE_HUMANO` | Teto de rodadas atingido, ou conflito que o agente não deve decidir | Não |
 | `STATUS=FALHOU` | Erro de execução; o resumo diz qual | Não |
+| `STATUS=REPROVADO` | Só `/orquestrador-qa`: a aplicação não atende a um critério | Só o de reprovação, se a instrução trouxer um |
 
 Aviso de agente local desatualizado (`STALE=`, ver `LOCAL.md`) é texto livre
 antes dessa linha; não muda o status nem vai para o cartão.
@@ -149,6 +151,12 @@ ordem, antes de qualquer trabalho:
    `$RUN/` — inclusive o caminho de saída, mesmo quando a persona cita um
    caminho padrão. Resumo do estado:
    `bash ~/agentes-pipeline/agentes/scripts/pipeline-status.sh --run-dir "$RUN"`.
+
+**Cada responsabilidade tem o seu estado.** Os comandos depois do
+refinamento usam `board.sh run-dir <id> <dev|qa|ajustar-pr>` e guardam nessa
+pasta tudo o que aqui está descrito na pasta do cartão: `entrega.md`, e
+`Rodada` e `Fechamento` no cabeçalho de `PIPELINE-STATE.md`. Assim um cartão
+já refinado não parece já desenvolvido. A trava é uma só por cartão.
 
 Tendo obtido a trava, libere-a antes da linha de status final, seja qual
 for o status: `board.sh unlock <id> "$TOKEN"`. O token garante que uma
@@ -215,3 +223,8 @@ Entregas: anexe arquivos com <ferramenta de anexo>; atualize a descrição
 com <ferramenta de edição>.
 Ao concluir: mova o card <id> para <coluna de destino>.
 ```
+
+Os outros comandos recebem a mesma instrução. `/orquestrador-qa` aceita mais
+uma linha (`Se reprovar: mova o card <id> para <coluna>`) e o endereço da
+aplicação, se ela já estiver no ar; `/orquestrador-ajustar-pr` recebe o número
+ou o link do PR.

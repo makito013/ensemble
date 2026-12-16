@@ -164,9 +164,10 @@ regra é o mesmo nas quatro.
 > toca esse arquivo.
 
 **Cobertura de comandos:** Codex e Cursor têm uma skill para cada comando do
-lado Claude — `orquestrador`, `init-project`, `orquestrador-atualizar`, `orquestrador-fix`,
+lado Claude — `orquestrador`, `init-project`, `orquestrador-ajustar-pr`,
+`orquestrador-atualizar`, `orquestrador-dev`, `orquestrador-fix`,
 `orquestrador-init`, `orquestrador-plan`, `orquestrador-pr`,
-`orquestrador-quadro`, `orquestrador-refinamento`, `orquestrador-refinar`, `orquestrador-status`,
+`orquestrador-qa`, `orquestrador-quadro`, `orquestrador-refinamento`, `orquestrador-refinar`, `orquestrador-status`,
 `orquestrador-team` e `time-design` —, todas só por
 invocação explícita (`$<nome>` no Codex, `/<nome>` no Cursor). Exceto
 `orquestrador` e `init-project` (escritas à mão), elas são dispatchers finos
@@ -199,14 +200,18 @@ agentes-pipeline/
 │   ├── REFINADOR.md        ← fecha o Time de Refinamento
 │   ├── MODELOS.md, TIME-DESIGN-FLOW.md, PLAN-FLOW.md,
 │   │   REFINAMENTO-FLOW.md, QUADRO.md, AUTONOMO.md,
+│   │   DESENVOLVIMENTO-FLOW.md,
 │   │   APRENDIZADOS.md, TEMPLATES.md, LOCAL.md   ← documentos lidos só sob demanda
 │   ├── scripts/            ← agent-local.sh (o que o projeto customiza),
 │   │                         detect-projects.sh, pipeline-status.sh,
 │   │                         review-input.sh, design-snapshot.mjs,
+│   │                         card-worktree.sh, verify.sh, verdict.sh,
+│   │                         pr-feedback.mjs (do cartão ao PR),
 │   │                         board.sh (quadro), render-refinement.mjs +
 │   │                         refinement-template.html (documento fixo)
 │   ├── PO.md
 │   ├── QA.md
+│   ├── QA-NAVEGADOR.md
 │   ├── REVISOR.md
 │   ├── SEGURANCA.md
 │   └── TL.md
@@ -231,7 +236,7 @@ agentes-pipeline/
 │
 └── gemini/                 ← formato Antigravity / Gemini CLI
     ├── README.md           ← instruções específicas do Antigravity (árvore completa)
-    └── skills/             ← 36 skills: pipeline, comandos auxiliares,
+    └── skills/             ← 40 skills: pipeline, comandos auxiliares,
                               Time de Design e continuidade
 ```
 
@@ -450,10 +455,27 @@ que fazer ao concluir. O agente:
 
 O contrato completo e um modelo de instrução para configurar na plataforma
 estão em `agentes/AUTONOMO.md`. O `/orquestrador-refinar` interativo
-continua existindo, sem mudança. É o primeiro comando autônomo de uma
-série (desenvolvimento até o PR, QA de navegador, análise de erros,
-ideias): o desenho geral está em
+continua existindo, sem mudança. O desenho geral da série está em
 `docs/superpowers/specs/2026-12-07-time-de-agentes-autonomos-design.md`.
+
+### Do card ao PR, sem parar
+
+Três comandos seguem o mesmo contrato (perguntas no card, última linha
+`STATUS=`, vários ao mesmo tempo). Fluxo em `agentes/DESENVOLVIMENTO-FLOW.md`.
+
+| Comando | O que faz | Termina em |
+|---------|-----------|------------|
+| `/orquestrador-dev` | Desenvolve um card: código, testes, revisão independente e retrabalho (até 2 voltas por fase). Card sem refinamento é refinado antes | PR aberto |
+| `/orquestrador-qa` | Testa no navegador cada critério de aceitação, com evidência; não corrige nada | `STATUS=CONCLUIDO` ou `STATUS=REPROVADO` |
+| `/orquestrador-ajustar-pr` | Aplica os comentários de revisão pendentes e conserta a CI, no mesmo PR, e responde cada comentário | Correções enviadas |
+
+- **A sua pasta não é tocada.** Cada card tem uma cópia de trabalho em
+  `.agents/.worktrees/<id>`, com branch própria. Se o projeto precisa do
+  `.env` para rodar, liste-o num arquivo `.worktreeinclude` na raiz.
+- **Nunca** há merge, deploy, push na branch principal nem `--force`.
+- **No PR, só vale pedido de quem é do repositório.** Comentário de bot é
+  avaliado; de terceiros é só listado.
+- Precisa do `gh` autenticado com permissão de escrita no repositório.
 
 ### Quadro de tarefas (contexto descentralizado)
 

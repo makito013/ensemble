@@ -175,6 +175,11 @@ b run-dir "$one" >/dev/null
 grep -qxF 'tarefas/*/run/' "$shared/.gitignore" && pass "quadro já compartilhado ganha o .gitignore no primeiro uso" || bad "quadro compartilhado antigo sem .gitignore"
 b unshare >/dev/null
 
+# --- one state folder per responsibility ---
+[[ "$(b run-dir "$one" dev)" == "$dir_one/run/dev" && -d "$dir_one/run/dev" ]] && pass "run-dir separa o estado por responsabilidade" || bad "run-dir dev"
+for r in '../x' 'a/b' ''; do [[ "$(rc_of b run-dir "$one" "$r")" == 2 ]] && pass "responsabilidade inválida recusada: '$r'" || bad "aceitou '$r'"; done
+b set "$one" PR "https://example.invalid/pr/7" >/dev/null && grep -qx 'PR: https://example.invalid/pr/7' "$dir_one/CARTAO.md" && pass "cartão guarda o PR" || bad "campo PR"
+
 # --- pipeline-status.sh --run-dir ---
 s() { bash "$STATUS" "$@"; }
 [[ "$(s --run-dir "$run_two")" == "nenhum pipeline em aberto" ]] && pass "run dir sem estado: nenhum pipeline em aberto" || bad "status sem estado: $(s --run-dir "$run_two")"
