@@ -3,7 +3,8 @@
 Carregado sob demanda: por todo comando autônomo
 (`/orquestrador-refinamento`, `/orquestrador-dev`, `/orquestrador-qa`,
 `/orquestrador-ajustar-pr`, `/orquestrador-erros`,
-`/orquestrador-ideias`, `/orquestrador-lapidar`). Um comando autônomo é chamado por uma
+`/orquestrador-ideias`, `/orquestrador-lapidar`, `/orquestrador-triagem`,
+`/orquestrador-retro`, `/orquestrador-docs`). Um comando autônomo é chamado por uma
 plataforma externa (ou por alguém que não vai ficar no chat), recebe a
 instrução pronta, faz o trabalho inteiro e encerra com uma linha de status.
 A plataforma cuida de agendar, escolher o cartão e montar a instrução; aqui
@@ -56,7 +57,7 @@ texto são as respostas.
 - Etapa que falha (saída ausente ou fora do formato): redispare uma vez;
   persistindo, encerre com `STATUS=FALHOU`.
 - `CONTEXTO.md` não é alterado; "Atualização de contexto sugerida" vai para
-  o log do cartão.
+  o log do cartão. Quem a aplica é o `/orquestrador-docs`, depois do merge.
 
 ## Decisão pendente no modo autônomo
 
@@ -155,7 +156,8 @@ ordem, antes de qualquer trabalho:
    `bash ~/agentes-pipeline/agentes/scripts/pipeline-status.sh --run-dir "$RUN"`.
 
 **Cada responsabilidade tem o seu estado.** Os comandos depois do
-refinamento usam `board.sh run-dir <id> <dev|qa|ajustar-pr|erros|ideias|lapidar>` e guardam nessa
+refinamento usam `board.sh run-dir <id>
+<dev|qa|ajustar-pr|erros|ideias|lapidar|triagem|retro|docs>` e guardam nessa
 pasta tudo o que aqui está descrito na pasta do cartão: `entrega.md`, e
 `Rodada` e `Fechamento` no cabeçalho de `PIPELINE-STATE.md`. Assim um cartão
 já refinado não parece já desenvolvido. A trava é uma só por cartão.
@@ -172,7 +174,8 @@ execução só libera a própria trava.
   histórico.
 - Não escreva em arquivo compartilhado entre cartões. Regra de aprendizado
   candidata: `board.sh learn <id> <PERSONA.md> <regra>` — nunca pergunte
-  sobre ela (fila e decisão: `~/agentes-pipeline/agentes/APRENDIZADOS.md`).
+  sobre ela (fila e decisão: `~/agentes-pipeline/agentes/APRENDIZADOS.md`;
+  quem a leva ao dono é o `/orquestrador-retro`).
 - Outra tarefa em andamento nos mesmos arquivos (`board.sh related` →
   `CONFLITO`): não para o fluxo; vira aviso no documento da tarefa.
 
@@ -240,4 +243,9 @@ ou o link do PR; `/orquestrador-erros`, a origem dos logs e o período (`Logs:
 grupo <nome>, perfil <perfil>, região <região>, últimas 24h`) e, se for o
 caso, `Crie um card por erro em <coluna> com <ferramenta>`;
 `/orquestrador-ideias`, o foco, se houver, e `Crie até <n> cards em <coluna> com
-<ferramenta>`; `/orquestrador-lapidar`, a ideia ou o cartão dela.
+<ferramenta>`; `/orquestrador-lapidar`, a ideia ou o cartão dela;
+`/orquestrador-triagem`, um fechamento por resultado (`Ao concluir: se o
+comando indicado for /orquestrador-refinamento, mova o card <id> para <coluna>;
+se for /orquestrador-dev, para <coluna>...`), e a plataforma lê `comando=` na
+linha de status; `/orquestrador-retro`, só os canais (a resposta às propostas
+é lida no cartão); `/orquestrador-docs`, o cartão ou o PR da entrega.

@@ -43,8 +43,9 @@ has_heading() { headings "$2" | grep -qxF -- "$1"; }
 #   DESENVOLVIMENTO-FLOW       -> read as-is by the autonomous command skills
 #   CONSELHO-FLOW              -> read as-is by the orquestrador-ideias and -lapidar skills
 #   ERROS-FLOW                 -> read as-is by the orquestrador-erros skill
+#   TRIAGEM-FLOW, RETRO-FLOW, DOCS-FLOW -> read as-is by the skill of each command
 #   AUTONOMO                   -> read as-is from .agents/ by the autonomous command skills
-DOC_ONLY=" APRENDIZADOS AUTONOMO CONSELHO-FLOW DESENVOLVIMENTO-FLOW ERROS-FLOW LOCAL MODELOS PIPELINE PLAN-FLOW QUADRO REFINAMENTO-FLOW TEMPLATES TIME-DESIGN-FLOW "
+DOC_ONLY=" APRENDIZADOS AUTONOMO CONSELHO-FLOW DESENVOLVIMENTO-FLOW DOCS-FLOW ERROS-FLOW LOCAL MODELOS PIPELINE PLAN-FLOW QUADRO REFINAMENTO-FLOW RETRO-FLOW TEMPLATES TIME-DESIGN-FLOW TRIAGEM-FLOW "
 
 personas=()
 for f in "$ROOT"/agentes/*.md; do
@@ -137,6 +138,23 @@ MEDIADOR|mediador|Missão
 MEDIADOR|mediador|Como você junta
 MEDIADOR|mediador|O que você entrega
 MEDIADOR|mediador|Limites
+TRIADOR|triador|Missão
+TRIADOR|triador|Como você lê
+TRIADOR|triador|Como você classifica
+TRIADOR|triador|Perguntas
+TRIADOR|triador|Limites
+TRIADOR|triador|O que você entrega
+CURADOR|curador|Missão
+CURADOR|curador|O que você recebe
+CURADOR|curador|Como você decide
+CURADOR|curador|Limites
+CURADOR|curador|O que você entrega
+DOCUMENTADOR|documentador|Missão
+DOCUMENTADOR|documentador|O que você recebe
+DOCUMENTADOR|documentador|Como você trabalha
+DOCUMENTADOR|documentador|O CONTEXTO.md
+DOCUMENTADOR|documentador|Limites
+DOCUMENTADOR|documentador|O que você entrega
 DIAGNOSTICADOR|diagnosticador|Missão
 DIAGNOSTICADOR|diagnosticador|Como você investiga
 DIAGNOSTICADOR|diagnosticador|Como você classifica

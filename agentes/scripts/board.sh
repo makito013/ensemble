@@ -28,7 +28,7 @@
 #   find-pr <number|url>          print the id of the card whose "PR" field is that pull request
 #   claim <ref> <slug> <title...> atomic find-or-create by external ref; prints "existing <id>" or "new <id>"
 #   run-dir <id> [<task>]         create if needed and print the card's own working folder; each
-#                                 responsibility after refinement has its own (dev, qa, ajustar-pr)
+#                                 responsibility after refinement has its own (dev, qa, docs...)
 #   lock <id> [max-age-minutes]   take the card's run lock (default max age: 180) and print its
 #                                 token; exit 1 if another run holds it. The limit of whoever holds
 #                                 the lock is the one that counts

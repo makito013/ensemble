@@ -165,10 +165,10 @@ regra é o mesmo nas quatro.
 
 **Cobertura de comandos:** Codex e Cursor têm uma skill para cada comando do
 lado Claude — `orquestrador`, `init-project`, `orquestrador-ajustar-pr`,
-`orquestrador-atualizar`, `orquestrador-dev`, `orquestrador-erros`, `orquestrador-fix`,
+`orquestrador-atualizar`, `orquestrador-dev`, `orquestrador-docs`, `orquestrador-erros`, `orquestrador-fix`,
 `orquestrador-ideias`, `orquestrador-init`, `orquestrador-lapidar`, `orquestrador-plan`, `orquestrador-pr`,
-`orquestrador-qa`, `orquestrador-quadro`, `orquestrador-refinamento`, `orquestrador-refinar`, `orquestrador-status`,
-`orquestrador-team` e `time-design` —, todas só por
+`orquestrador-qa`, `orquestrador-quadro`, `orquestrador-refinamento`, `orquestrador-refinar`, `orquestrador-retro`, `orquestrador-status`,
+`orquestrador-team`, `orquestrador-triagem` e `time-design` —, todas só por
 invocação explícita (`$<nome>` no Codex, `/<nome>` no Cursor). Exceto
 `orquestrador` e `init-project` (escritas à mão), elas são dispatchers finos
 gerados por `scripts/gen-command-dispatchers.sh` a partir de `commands/*.md`:
@@ -194,6 +194,7 @@ agentes-pipeline/
 │   ├── ARQUITETO.md
 │   ├── BDD.md
 │   ├── CONSELHEIRO.md, MEDIADOR.md   ← conselho de ideias
+│   ├── TRIADOR.md, CURADOR.md, DOCUMENTADOR.md   ← triagem, retrospectiva e documentação
 │   ├── DESIGNER.md
 │   ├── DIAGNOSTICADOR.md
 │   ├── DEV.md
@@ -203,6 +204,7 @@ agentes-pipeline/
 │   ├── MODELOS.md, TIME-DESIGN-FLOW.md, PLAN-FLOW.md,
 │   │   REFINAMENTO-FLOW.md, QUADRO.md, AUTONOMO.md,
 │   │   DESENVOLVIMENTO-FLOW.md, ERROS-FLOW.md, CONSELHO-FLOW.md,
+│   │   TRIAGEM-FLOW.md, RETRO-FLOW.md, DOCS-FLOW.md,
 │   │   APRENDIZADOS.md, TEMPLATES.md, LOCAL.md   ← documentos lidos só sob demanda
 │   ├── scripts/            ← agent-local.sh (o que o projeto customiza),
 │   │                         detect-projects.sh, pipeline-status.sh,
@@ -211,6 +213,8 @@ agentes-pipeline/
 │   │                         pr-feedback.mjs (do cartão ao PR),
 │   │                         log-digest.mjs (erros dos logs), council.mjs (votação),
 │   │                         json-registry.mjs (registros compartilhados),
+│   │                         triage.mjs (rota do card), retro.mjs (aprendizados),
+│   │                         docs-sync.mjs (documentação e CONTEXTO.md),
 │   │                         board.sh (quadro), render-refinement.mjs +
 │   │                         refinement-template.html (documento fixo)
 │   ├── PO.md
@@ -240,7 +244,7 @@ agentes-pipeline/
 │
 └── gemini/                 ← formato Antigravity / Gemini CLI
     ├── README.md           ← instruções específicas do Antigravity (árvore completa)
-    └── skills/             ← 46 skills: pipeline, comandos auxiliares,
+    └── skills/             ← 52 skills: pipeline, comandos auxiliares,
                               Time de Design e continuidade
 ```
 
@@ -521,6 +525,34 @@ discordância. Fluxo em `agentes/CONSELHO-FLOW.md`.
 - As notas são de modelos, não de usuários reais: servem para escolher o que
   investigar, não provam demanda.
 - Custo: 9 chamadas de subagente por sessão.
+
+### Triagem, retrospectiva e documentação
+
+Três comandos de manutenção, os mais baratos do time: **uma chamada de
+subagente cada**, e nenhuma quando não há o que fazer. Não carregam o núcleo
+do Orquestrador.
+
+| Comando | O que faz | Fluxo |
+|---------|-----------|-------|
+| `/orquestrador-triagem <card>` | Classifica um card cru (tipo, tamanho, rigor) e indica qual comando deve pegá-lo. Não desenvolve | `agentes/TRIAGEM-FLOW.md` |
+| `/orquestrador-retro` | Lê a fila de aprendizados e o quadro e propõe mudanças nas personas: salvar, absorver ou descartar. Só aplica o que você aprovar | `agentes/RETRO-FLOW.md` |
+| `/orquestrador-docs <card ou PR>` | Depois de uma entrega, corrige a documentação que ficou errada, documenta o que é novo e atualiza o `CONTEXTO.md` | `agentes/DOCS-FLOW.md` |
+
+- **Triagem:** o modelo classifica e um script indica o comando, por uma
+  tabela fixa. A linha de status traz o resultado para a plataforma ler:
+  `STATUS=CONCLUIDO tipo=bug tamanho=pequeno rigor=feature
+  comando=/orquestrador-refinamento`. Só o trivial vai direto para
+  `/orquestrador-dev`. Card vago sai em `AGUARDANDO_RESPOSTA`, com até 3
+  perguntas. A triagem não chama o comando seguinte.
+- **Retro:** a primeira chamada só propõe e termina em `AGUARDANDO_RESPOSTA`.
+  Você responde ("aprovo P1 e P3, recuso P2") e a segunda aplica, por script.
+  Regra local vai para `.agents/ajustes/`; regra global vai para a fila que o
+  `/aprendizados-sync` revisa neste repositório. A persona global nunca é
+  editada a partir de um projeto, e o que você descartou não volta.
+- **Docs:** só escreve documentação; um script reprova a entrega se outro tipo
+  de arquivo mudar ou se um link novo estiver quebrado. PR aberto recebe um
+  commit; PR já mergeado ganha um PR de documentação. O `CONTEXTO.md` só é
+  atualizado depois do merge, por script e com trava.
 
 ### Quadro de tarefas (contexto descentralizado)
 
