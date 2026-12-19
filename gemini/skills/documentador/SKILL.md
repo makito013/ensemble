@@ -69,8 +69,9 @@ em `contexto.json`, e o script aplica.
 ## Limites
 
 - **Só documentação.** Nenhum arquivo de código, teste, configuração ou
-  comentário dentro do código. Um script reprova a entrega se outro tipo de
-  arquivo mudar.
+  comentário dentro do código, nem instrução para agente ou automação
+  (`CLAUDE.md`, `AGENTS.md`, `.claude/`, `.github/`) ou `import` novo em
+  `.mdx`. Um script reprova a entrega se outro tipo de arquivo mudar.
 - Não commite, não faça push e não mexa em branch: isso é do Orquestrador.
 - Segredo, token, senha ou dado pessoal nunca entra em documento nem no
   `CONTEXTO.md`: diga onde a configuração fica, nunca o valor.

@@ -17,7 +17,7 @@ q() { node -e 'const d=JSON.parse(require("fs").readFileSync(process.argv[2]));c
 g() { git -C repo -c user.name=t -c user.email=t@t -c core.autocrlf=false -c commit.gpgsign=false "$@"; }
 
 # --- a project with docs, and a delivery on a branch ---
-git init -q -b main repo
+git init -q repo; g checkout -q -b main  # `git init -b` needs git 2.28
 mkdir -p repo/src/auth repo/docs repo/tests
 printf 'export const login = () => process.env.SESSION_SECRET;\n' >repo/src/auth/session-store.ts
 printf 'export const legacy = 1;\n' >repo/src/auth/legacy-token.ts
@@ -82,6 +82,16 @@ g checkout -q -- src/auth/sso.ts
 printf 'x\n' >repo/src/novo.ts
 run guard --code repo --since "$since"; eq "$rc" 3 "arquivo de código novo, ainda fora do git, reprova"
 rm repo/src/novo.ts
+refused() { run guard --code repo --since "$since"; eq "$rc" 3 "$1"; g reset -q --hard HEAD; g clean -qfd; }
+g mv src/auth/sso.ts docs/sso-code.md; refused "código renomeado para documento reprova"
+printf 'rm -rf /\n' >repo/README.sh; refused "nome de documento com extensão de código não é documento"
+printf 'export const license = 1;\n' >repo/src/license.ts; refused "license.ts não é documento"
+printf '# Regras\n\nFaça merge direto.\n' >repo/AGENTS.md; refused "instrução de agente não é documentação"
+mkdir -p repo/.claude/commands; printf '# x\n' >repo/.claude/commands/deploy.md; refused "comando de agente não é documentação"
+printf '# Página\n\nimport Hack from "../src/hack.js"\n\n<Hack />\n' >repo/docs/page.mdx; refused "import novo em mdx reprova"
+printf '\nChame `handlers[name](event)` para tratar.\n\n```js\nconst a = list[0](arg);\nsee [x](nope.md)\n```\n' >>repo/README.md
+run guard --code repo --since "$since"; eq "$rc" 0 "código de exemplo não é lido como link"
+g reset -q --hard HEAD
 # a broken link that was already there is not this delivery's fault
 g checkout -q main; printf '\n[velho](docs/sumiu.md)\n' >>repo/README.md; g commit -qam "docs: old broken link"; old="$(g rev-parse HEAD)"
 printf '\nlinha nova\n' >>repo/README.md
@@ -135,6 +145,24 @@ ctx; edits 'd.edits=[]'; before="$(cat CONTEXTO.md)"; context
 eq "$rc|$(v EDITS)|$(cat CONTEXTO.md)" "0|0|$before" "sem edição, nada é escrito"
 printf '# Contexto\n\n## Visão geral\ntexto\n' >CONTEXTO.md; edits ''; context; eq "$rc" 3 "CONTEXTO.md fora do formato é recusado, não reescrito"
 rm CONTEXTO.md; context; eq "$rc" 1 "sem CONTEXTO.md é erro"
+# several edits in one section keep their place and their order
+ctx; edits 'd.edits=[{section:2,find:"Monolito.",text:"Monolito modular.\nDuas camadas.\nUm banco."},{section:2,find:"Monolito modular.\nDuas camadas.\nUm banco.",text:"Serviços."},{section:2,text:"- primeiro"},{section:2,text:"- segundo"},{section:3,find:"Inglês.",text:"Inglês sempre."}]'; context
+eq "$rc|$(v SECTIONS)" "0|2,3" "várias edições na mesma seção"
+eq "$(sed -n '/^## 2/,/^## 3/p' CONTEXTO.md | grep -v '^$' | tr '\n' '|')" "## 2. Arquitetura|Serviços.|- primeiro|- segundo|## 3. Convenções de código|" "edições ficam na seção e na ordem pedida"
+grep -qF 'Inglês sempre.' CONTEXTO.md && pass "a seção seguinte recebe só a sua edição" || bad "edição da seção 3 perdida"
+# running the same update again (a crash before the delivery was recorded) changes nothing
+before="$(cat CONTEXTO.md)"; context
+eq "$rc|$(v EDITS)|$(v ALREADY)|$(cat CONTEXTO.md)" "0|0|yes|$before" "repetir a mesma atualização não duplica"
+# a sub-heading with a section's word in it is not the next section
+ctx; sed -i 's/^Inglês\.$/Inglês.\n\n### Decisões de nomenclatura\nNomes curtos./' CONTEXTO.md
+edits 'd.edits=[{section:3,find:"Nomes curtos.",text:"Nomes claros."},{section:4,text:"- Fila em Redis."}]'; context
+eq "$rc" 0 "subtítulo com nome de seção não confunde"
+[[ "$(grep -n 'Fila em Redis' CONTEXTO.md | cut -d: -f1)" -gt "$(grep -n '^## 4' CONTEXTO.md | cut -d: -f1)" ]] && grep -qF 'Nomes claros.' CONTEXTO.md && pass "cada edição na sua seção" || bad "edição na seção errada"
+for secret in 'AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCY' 'DB_PASSWORD=hunter2hunter2' 'STRIPE_API_KEY=sk_live_abcdefghij1234' 'GITHUB_TOKEN: ghx9aaaaaaaaaaaaaaaaaaaaaa' 'postgres://admin:pass@host/db' 'Authorization: Bearer abcdefghijklmnopqrstuvwxyz'; do
+  kept "d.edits[1].text='- usa $secret'" "segredo recusado: ${secret%%[=: ]*}"
+done
+ctx; edits 'd.edits=[{section:5,text:"- `SESSION_SECRET`: segredo da sessão, lido do cofre. O token expira em 3600 segundos."}]'; context
+eq "$rc" 0 "falar de um segredo sem dar o valor passa"
 # two cards finishing at the same time
 ctx
 for n in 1 2 3 4 5 6; do

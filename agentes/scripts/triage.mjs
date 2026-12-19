@@ -23,7 +23,7 @@
 //
 // Exit codes: 0 ok; 1 cannot read or write; 2 usage; 3 missing or invalid
 // triage (no result is written; stderr says what to fix).
-import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync, statSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 
 const TYPES = {
@@ -39,6 +39,8 @@ const MAX_SIMILAR = 5;
 const SIMILARITY = 0.4;
 const STOPWORDS = new Set(['com', 'para', 'por', 'uma', 'uns', 'umas', 'dos', 'das', 'nos', 'nas', 'que', 'the', 'and', 'for', 'with', 'tela', 'card']);
 
+// Model text goes to the card on one line: it cannot open a heading or a list.
+const flat = (text) => String(text).replace(/\s+/g, ' ').trim();
 const fail = (code, message) => {
   console.error(`triage: ${message}`);
   process.exit(code);
@@ -68,8 +70,10 @@ const likeness = (a, b) => {
 const reference = (text) => String(text).toLowerCase().replace(/^\s*(card|cart[aã]o)\b/, '').replace(/[\s#]/g, '');
 
 function cards() {
-  const folder = options.board && join(options.board, 'tarefas');
-  if (!folder || !existsSync(folder)) return [];
+  if (!options.board) return [];
+  if (!existsSync(options.board)) fail(1, `board folder not found: ${options.board}`);
+  const folder = join(options.board, 'tarefas');
+  if (!existsSync(folder)) return [];
   return readdirSync(folder).flatMap((id) => {
     let text;
     try {
@@ -162,8 +166,9 @@ function check() {
   const dropped = [];
   for (const path of where) {
     const full = resolve(root, path);
-    const inside = !isAbsolute(path) && !relative(root, full).startsWith('..');
-    (inside && existsSync(full) ? kept : dropped).push(path);
+    // A cited place is a file of the project: not the root, a folder or another drive.
+    const inside = !isAbsolute(path) && !/^[A-Za-z]:/.test(path) && !relative(root, full).startsWith('..');
+    (inside && existsSync(full) && statSync(full).isFile() ? kept : dropped).push(path);
   }
   const grounded = kept.length > 0;
   const [chosen, outcome] = route({ ...triage, duplicateOf: duplicate }, grounded);
@@ -171,7 +176,7 @@ function check() {
     duplicate && `duplicado=${duplicate}`, questions.length && `perguntas=${questions.length}`].filter(Boolean).join(' ');
   const result = {
     type: triage.type, size: triage.size, tier: triage.tier, clarity: triage.clarity, command: chosen, outcome,
-    summary: triage.summary.trim(), reason: triage.reason.trim(), where: kept, dropped, grounded,
+    summary: flat(triage.summary), reason: flat(triage.reason), where: kept, dropped, grounded,
     ui: triage.ui === true, data: triage.data === true, duplicateOf: duplicate, questions,
   };
 
@@ -192,9 +197,9 @@ function check() {
     kept.length ? `- **Onde deve mexer (leitura rasa):** ${kept.map((path) => `\`${path}\``).join(', ')}` : null,
     result.ui || result.data ? `- **Envolve:** ${[result.ui && 'interface', result.data && 'dados ou contratos'].filter(Boolean).join(' e ')}` : null,
     ...notes.map((note) => `- ${note}`),
-    ...(questions.length ? ['', '### Perguntas', '', ...questions.map((item, index) => `${index + 1}. ${item.question.trim()}\n`
-      + `   - Opções: ${item.options.map((option, position) => `${String.fromCharCode(65 + position)}) ${option}`).join(' · ')}\n`
-      + `   - Enquanto não houver resposta, a triagem assume: ${item.assumed.trim()}`)] : []),
+    ...(questions.length ? ['', '### Perguntas', '', ...questions.map((item, index) => `${index + 1}. ${flat(item.question)}\n`
+      + `   - Opções: ${item.options.map((option, position) => `${String.fromCharCode(65 + position)}) ${flat(option)}`).join(' · ')}\n`
+      + `   - Enquanto não houver resposta, a triagem assume: ${flat(item.assumed)}`)] : []),
     '',
   ].filter((line) => line !== null).join('\n');
 

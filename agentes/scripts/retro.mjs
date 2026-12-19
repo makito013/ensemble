@@ -118,6 +118,7 @@ function collect() {
       entry.origins.push({ file, line });
     }
   };
+  if (!existsSync(options.board)) fail(1, `board folder not found: ${options.board}`);
   const tasks = join(options.board, 'tarefas');
   const ids = existsSync(tasks) ? readdirSync(tasks).sort() : [];
   for (const id of ids) {
@@ -288,10 +289,25 @@ function apply() {
   parse(options.approve, true);
   parse(options.reject, false);
 
+  // The owner may have reworded a rule after the check: the text is checked again.
+  for (const [id, { approved }] of decisions) {
+    const proposal = byId.get(id);
+    if (!approved || proposal.verdict === 'descartar') continue;
+    proposal.rule = flat(proposal.rule ?? '');
+    if (proposal.replaces) proposal.replaces = flat(proposal.replaces);
+    if (!proposal.rule) fail(3, `${id}: rule is missing`);
+    if (countWords(proposal.rule) > MAX_RULE_WORDS) fail(3, `${id}: rule has more than ${MAX_RULE_WORDS} words: a rule is one or two sentences`);
+    if (!PERSONA.test(proposal.persona ?? '')) fail(3, `${id}: persona "${proposal.persona}" is not a persona file name`);
+  }
+
   const totals = { LOCAL: 0, GLOBAL: 0, DISCARDED: 0, KEPT: 0, PENDING: proposals.length - decisions.size };
   const candidateOf = new Map(candidates.map((candidate) => [candidate.id, candidate]));
   const decidedFile = join(options.agents, 'retro', 'decisoes.json');
+  // A write that fails stops the run, but what was already applied stays recorded:
+  // the rule is written first, then the decision, then the queue line leaves.
+  let failure = null;
   attempt(() => updateRegistry(decidedFile, (registry) => {
+    try {
     for (const [id, { approved, scope }] of decisions) {
       const proposal = byId.get(id);
       const discard = proposal.verdict === 'descartar';
@@ -334,7 +350,11 @@ function apply() {
         }
       }
     }
+    } catch (error) {
+      failure = error;
+    }
   }));
+  if (failure) fail(1, failure.message);
   console.log(Object.entries(totals).map(([name, value]) => `${name}=${value}`).join('\n'));
 }
 

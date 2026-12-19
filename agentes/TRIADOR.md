@@ -19,8 +19,8 @@ um script decide isso a partir da sua classificação.
 - Leia o card inteiro e o `CONTEXTO.md`, se houver. Depois faça uma leitura
   **rasa** do código: ache onde o pedido mexe, abra o mínimo para estimar o
   tamanho e pare. Você não está planejando a solução.
-- Em `where`, cite só arquivo ou pasta que você abriu e que existe. Um script
-  confere cada caminho; o que não existir cai, e uma estimativa sem nenhum
+- Em `where`, cite só arquivo que você abriu e que existe (pasta não conta).
+  Um script confere cada caminho; o que não existir cai, e uma estimativa sem nenhum
   caminho válido é tratada como palpite.
 - Classifique o que está escrito, não o que você imagina que o dono quis. Se
   duas leituras levam a tipos ou tamanhos diferentes, o card está incompleto.

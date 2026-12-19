@@ -14,15 +14,16 @@
 //        Prints CODE= TESTS= DOCS_CHANGED= DOC_FILES= MENTIONS= STALE= UNDOCUMENTED=
 //        SUGGESTIONS= WORK=yes|no (no: only tests or docs changed and nothing was suggested)
 //   node docs-sync.mjs guard --code <working copy> --since <commit>
-//        everything changed since <commit>, committed or not, must be documentation, and
-//        every relative link in an added line must point to a file that exists.
+//        everything changed since <commit>, committed or not, must be documentation (not code,
+//        not instructions for agents, no new import in .mdx), and every new relative link
+//        outside code must point to a file that exists.
 //        Prints CHANGED= and one DOC=<path> per file
 //   node docs-sync.mjs context --file <CONTEXTO.md> --in <contexto.json> --ref <card reference>
 //        [--date <AAAA-MM-DD>]
 //        contexto.json: { edits: [{ section: 1..6, find, text }], log }. With `find` (text that
 //        is in that section, word for word, once) the text replaces it; without, the text goes
 //        to the end of the section. Adds the line to section 7. All or nothing, one writer at
-//        a time. Prints EDITS= SECTIONS=
+//        a time; the same update run twice is applied once (ALREADY=yes). Prints EDITS= SECTIONS=
 //
 // Exit codes: 0 ok; 1 cannot read or write (git failed, file missing); 2 usage;
 // 3 refused: something that is not documentation changed, a new link is
@@ -33,7 +34,9 @@ import { basename, dirname, join, posix } from 'node:path';
 import { withLock } from './json-registry.mjs';
 
 const DOC_EXTENSION = /\.(md|mdx|markdown|rst|adoc)$/i;
-const DOC_NAME = /^(readme|changelog|contributing|license|licence|authors|notice)(\.[a-z]+)?$/i;
+const DOC_NAME = /^(readme|changelog|contributing|license|licence|authors|notice)(\.(txt|md|markdown|rst|adoc))?$/i;
+// Markdown that an agent or a pipeline obeys is not documentation.
+const AGENT_FILE = /(^|\/)(claude|agents|gemini|skill)\.md$|(^|\/)\.(claude|cursor|codex|gemini|agents|agents-shared|github)\//i;
 const TEST_PATH = /(^|\/)(tests?|__tests__|specs?|e2e|fixtures)\//i;
 const TEST_NAME = /(\.|_)(test|spec)\.[a-z0-9]+$|_test\.[a-z0-9]+$/i;
 const SKIPPED = /(^|\/)(node_modules|vendor|dist|build|\.agents|\.agents-shared)\//;
@@ -43,7 +46,10 @@ const ENV_USES = [/process\.env\.([A-Z][A-Z0-9_]{2,})/g, /process\.env\[['"]([A-
   /ENV\[['"]([A-Z][A-Z0-9_]{2,})['"]\]/g, /import\.meta\.env\.([A-Z][A-Z0-9_]{2,})/g];
 const ENV_FILE = /(^|\/)\.env\.(example|sample|template|dist)$/;
 const SECTIONS = ['visao geral', 'arquitetura', 'convencoes', 'decisoes', 'integracoes', 'areas sensiveis', 'log de atualizacoes'];
-const SECRET = /AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|\b(gh[pousr]_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9_-]{20,}|xox[abpr]-[A-Za-z0-9-]{10,})|\b(password|passwd|senha|secret|token|api[_-]?key)\b\s*[:=]\s*['"]?[^\s'"<{$]{8,}/i;
+const SECRET_SHAPE = /AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|\b(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|[spr]k_(live|test)_[A-Za-z0-9]{10,}|xox[abpr]-[A-Za-z0-9-]{10,})|\bBearer\s+[A-Za-z0-9._~+/-]{16,}|\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}|[a-z][a-z0-9+.-]*:\/\/[^\s/:@]+:[^\s/@]+@/i;
+// NAME_WITH_SECRET_WORD = value: a value, not a description (it has a digit or is long).
+const SECRET_ASSIGNMENT = /(password|passwd|senha|secret|token|api[_-]?key|access[_-]?key|private[_-]?key)[A-Za-z0-9_]*["'`]?\s*[:=]\s*["'`]?([^\s'"`<{$]{8,})/gi;
+const hasSecret = (text) => SECRET_SHAPE.test(text) || [...String(text).matchAll(SECRET_ASSIGNMENT)].some((match) => /\d/.test(match[2]) || match[2].length >= 20);
 const MAX_MENTIONS = 200;
 const MAX_HEADINGS = 40;
 
@@ -66,7 +72,7 @@ const need = (...names) => {
   for (const name of names) if (!options[name]) fail(2, `missing --${name}`);
 };
 
-const isDoc = (path) => DOC_EXTENSION.test(path) || DOC_NAME.test(basename(path)) || (/^docs?\//i.test(path) && /\.txt$/i.test(path));
+const isDoc = (path) => !AGENT_FILE.test(path) && (DOC_EXTENSION.test(path) || DOC_NAME.test(basename(path)) || (/^docs?\//i.test(path) && /\.txt$/i.test(path)));
 const isTest = (path) => TEST_PATH.test(path) || TEST_NAME.test(path);
 const plain = (text) => String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -119,6 +125,7 @@ function scan() {
   for (const line of status) {
     const [state, first, second] = line.split('\t');
     const path = second ?? first;
+    if (AGENT_FILE.test(path)) continue;
     const entry = { path, status: state[0], ...(second && { from: first }) };
     if (isDoc(path)) changed.docs.push(path);
     else if (isTest(path)) changed.tests.push(path);
@@ -214,28 +221,51 @@ function scan() {
     `SUGGESTIONS=${suggested.length}`, `WORK=${work ? 'yes' : 'no'}`].join('\n'));
 }
 
+// Relative links of a document, leaving out what is inside code (a fenced block or `inline`).
+function linksOf(text) {
+  const found = new Set();
+  let fenced = false;
+  for (const line of text.split('\n')) {
+    if (/^\s*(```|~~~)/.test(line)) {
+      fenced = !fenced;
+      continue;
+    }
+    if (fenced) continue;
+    for (const [, link] of line.replace(/`[^`]*`/g, '').matchAll(/\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g)) {
+      if (!/^([a-z][a-z0-9+.-]*:|\/\/|#)/i.test(link)) found.add(link);
+    }
+  }
+  return found;
+}
+
 function guard() {
   need('code', 'since');
-  const tracked = lines(git(['diff', '--name-only', options.since]));
+  // --no-renames: a code file renamed to a document shows up as a removed code file.
+  const tracked = lines(git(['diff', '--name-only', '--no-renames', options.since]));
   const untracked = lines(git(['ls-files', '--others', '--exclude-standard']));
   const changed = [...new Set([...tracked, ...untracked])].sort();
-  const problems = changed.filter((path) => !isDoc(path)).map((path) => `not documentation: ${path}`);
+  const problems = changed.filter((path) => !isDoc(path))
+    .map((path) => (AGENT_FILE.test(path) ? `instructions for agents or automation, not documentation: ${path}` : `not documentation: ${path}`));
   for (const path of changed.filter(isDoc)) {
     const full = join(options.code, path);
     if (!existsSync(full)) continue;
-    const added = untracked.includes(path) ? read(full).split('\n')
-      : lines(git(['diff', '-U0', options.since, '--', path])).filter((line) => line.startsWith('+') && !line.startsWith('+++')).map((line) => line.slice(1));
-    for (const line of added) {
-      for (const [, link] of line.matchAll(/\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g)) {
-        if (/^([a-z][a-z0-9+.-]*:|\/\/|#)/i.test(link)) continue;
-        let target = link.replace(/[#?].*$/, '');
-        try {
-          target = decodeURIComponent(target);
-        } catch { /* kept as written */ }
-        if (!target) continue;
-        const resolved = target.startsWith('/') ? target.slice(1) : posix.join(posix.dirname(path), target);
-        if (resolved.startsWith('..') || !existsSync(join(options.code, resolved))) problems.push(`broken link in ${path}: ${link}`);
-      }
+    const now = read(full);
+    const before = (git(['show', `${options.since}:${path}`], [0, 128]) ?? '').replace(/\r/g, '');
+    const old = linksOf(before);
+    for (const link of linksOf(now)) {
+      if (old.has(link)) continue;
+      let target = link.replace(/[#?].*$/, '');
+      try {
+        target = decodeURIComponent(target);
+      } catch { /* kept as written */ }
+      if (!target) continue;
+      const resolved = target.startsWith('/') ? target.slice(1) : posix.join(posix.dirname(path), target);
+      if (resolved.startsWith('..') || !existsSync(join(options.code, resolved))) problems.push(`broken link in ${path}: ${link}`);
+    }
+    if (/\.mdx$/i.test(path)) {
+      const code = (text) => text.split('\n').filter((line) => /^\s*(import|export)\s/.test(line));
+      const had = new Set(code(before));
+      for (const line of code(now)) if (!had.has(line)) problems.push(`code in ${path}: ${line.trim().slice(0, 80)} (an .mdx page runs its imports and exports)`);
     }
   }
   if (problems.length) fail(3, `refused:\n- ${problems.join('\n- ')}`);
@@ -266,21 +296,29 @@ function context() {
     if (!Number.isInteger(edit?.section) || edit.section < 1 || edit.section > 6) errors.push(`edits[${index}].section must be 1 to 6 (section 7 is written by this script)`);
     if (typeof edit?.text !== 'string' || !edit.text.trim()) errors.push(`edits[${index}].text is missing`);
     if (edit?.find !== undefined && (typeof edit.find !== 'string' || !edit.find.trim())) errors.push(`edits[${index}].find must be text copied from the section, or be left out`);
-    if (SECRET.test(`${edit?.text ?? ''}`)) errors.push(`edits[${index}].text looks like it carries a secret: describe where it lives, never its value`);
+    if (hasSecret(`${edit?.text ?? ''}`)) errors.push(`edits[${index}].text looks like it carries a secret: describe where it lives, never its value`);
   });
-  if (SECRET.test(log)) errors.push('log looks like it carries a secret');
+  if (hasSecret(log)) errors.push('log looks like it carries a secret');
   if (errors.length) fail(3, `invalid edits:\n- ${errors.join('\n- ')}`);
 
   let touched = [];
   let refused = null;
+  let already = false;
+  const entry = ` — ${log} — origem: pipeline (${options.ref})`;
   try {
     withLock(options.file, () => {
       const text = read(options.file).split('\n');
+      // The seven sections are headings of one level: a sub-heading is part of its section.
       const starts = [];
       let from = 0;
+      let level = 0;
       for (const title of SECTIONS) {
-        const at = text.findIndex((line, index) => index >= from && /^#{1,6} /.test(line) && plain(line).includes(title));
+        const at = text.findIndex((line, index) => {
+          const marks = index >= from && line.match(/^(#{1,6}) /);
+          return marks && (!level || marks[1].length === level) && plain(line).includes(title);
+        });
         if (at < 0) break;
+        level = text[at].match(/^#+/)[0].length;
         starts.push(at);
         from = at + 1;
       }
@@ -288,30 +326,42 @@ function context() {
         refused = `${options.file} does not have the 7 sections in order (missing: "${SECTIONS[starts.length]}"): regenerate it before updating`;
         return;
       }
-      // From the last section to the first, so earlier line numbers stay valid.
-      const ordered = edits.map((edit, index) => ({ ...edit, index })).sort((a, b) => b.section - a.section || b.index - a.index);
-      for (const edit of ordered) {
-        const start = starts[edit.section - 1];
-        const end = starts[edit.section];
-        const body = text.slice(start + 1, end).join('\n');
-        let next;
+      // The same update run again (a crash before it was recorded) changes nothing.
+      if (text.slice(starts[6]).some((line) => line.endsWith(entry))) {
+        already = true;
+        return;
+      }
+      const bodies = starts.slice(0, 6).map((start, index) => text.slice(start + 1, starts[index + 1]).join('\n'));
+      const edited = new Set();
+      for (const [index, edit] of edits.entries()) {
+        const body = bodies[edit.section - 1];
         if (edit.find !== undefined) {
           const pieces = body.split(edit.find);
           if (pieces.length !== 2) {
-            refused = `edits[${edit.index}].find ${pieces.length === 1 ? 'is not in' : 'appears more than once in'} section ${edit.section}: copy the text word for word`;
+            refused = `edits[${index}].find ${pieces.length === 1 ? 'is not in' : 'appears more than once in'} section ${edit.section}: copy the text word for word`;
             return;
           }
-          next = pieces.join(edit.text.trim());
-        } else next = `${body.replace(/\n+$/, '')}\n${edit.text.trim()}\n`;
-        text.splice(start + 1, end - start - 1, ...next.replace(/^\n+/, '\n').replace(/\n*$/, '\n').split('\n'));
+          bodies[edit.section - 1] = pieces.join(edit.text.trim());
+        } else bodies[edit.section - 1] = `${body.replace(/\n+$/, '')}\n${edit.text.trim()}\n`;
+        edited.add(edit.section);
       }
-      const content = `${text.join('\n').replace(/\n+$/, '')}\n- ${date} — ${log} — origem: pipeline (${options.ref})\n`;
+      const rebuilt = text.slice(0, starts[0]);
+      bodies.forEach((body, index) => {
+        const clean = edited.has(index + 1) ? body.replace(/^\n+/, '\n').replace(/\n*$/, '\n') : body;
+        rebuilt.push(text[starts[index]], ...clean.split('\n'));
+      });
+      rebuilt.push(...text.slice(starts[6]));
+      const content = `${rebuilt.join('\n').replace(/\n+$/, '')}\n- ${date}${entry}\n`;
       writeFileSync(`${options.file}.tmp`, content);
       renameSync(`${options.file}.tmp`, options.file);
-      touched = [...new Set(edits.map((edit) => edit.section))].sort();
+      touched = [...edited].sort();
     });
   } catch (error) {
     fail(1, error.message);
+  }
+  if (already) {
+    console.log('EDITS=0\nSECTIONS=\nALREADY=yes');
+    return;
   }
   if (refused) fail(3, refused);
   console.log(`EDITS=${edits.length}\nSECTIONS=${touched.join(',')}`);

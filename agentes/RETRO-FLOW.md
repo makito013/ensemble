@@ -33,12 +33,14 @@ registrou, e propõe o que fazer com cada uma: salvar, absorver ou descartar.
 
 ## /orquestrador-retro
 
-`QUADRO` é a pasta que `board.sh where` imprime.
+`QUADRO` é a pasta que `board.sh where` imprime (a segunda palavra da saída,
+sem o modo).
 
 1. **Entrada.** Não precisa de demanda. Cartão pela referência da instrução;
    sem ela, `board.sh new retro-<data> ...`. Trava, com o token em
    `<run-dir>/lock-token`. `RUN="$(board.sh run-dir <id> retro)"`. Cada
-   retrospectiva é uma sessão, `S=$RUN/<AAAAMMDD-HHMM>`. As linhas de
+   retrospectiva é uma sessão, `S=$RUN/$(date +%Y%m%d-%H%M)`. O estado fica
+   em `$S/PIPELINE-STATE.md`, nunca em campo do cartão. As linhas de
    "Retomada" de `AUTONOMO.md` sobre perguntas e `entrega.md` não valem aqui;
    vale isto:
    - a sessão mais recente tem `retro.json` e não tem `entrega.md` → as
@@ -68,7 +70,9 @@ registrou, e propõe o que fazer com cada uma: salvar, absorver ou descartar.
    - Aprovar um descarte confirma o descarte; recusar um descarte deixa a
      candidata na fila.
    - Ele pediu outra redação → troque o `rule` daquela proposta em
-     `$S/retro.json` pelo texto dele, e nada além disso, antes de aplicar.
+     `$S/retro.json` pelo texto dele, e nada além disso, antes de aplicar. O
+     `apply` confere o texto de novo; saída `3` → a redação não cabe numa
+     regra: diga o motivo no canal e deixe a proposta de fora.
    - Proposta que a resposta não deixa claro → fique de fora das duas listas:
      ela volta na próxima retrospectiva.
    - Resposta que não cita proposta alguma → `STATUS=AGUARDANDO_RESPOSTA`, sem

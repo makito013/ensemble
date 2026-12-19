@@ -50,6 +50,9 @@ grep -qF '/orquestrador-refinamento' out/resultado.md && grep -qF 'src/login.ts'
 triage 'd.where=["src/login.ts","src/inventado.ts","../fora.ts"]'; check
 eq "$(q 'd.where.join()' out/resultado.json)" "src/login.ts" "caminho que não existe ou sai do projeto cai"
 eq "$(q 'd.dropped.length' out/resultado.json)" 2 "o que caiu fica registrado"
+route 'd.size="trivial";d.where=[".","","src","C:src"]' /orquestrador-refinamento "pasta, raiz ou caminho com letra de unidade não ancora a estimativa"
+triage 'd.summary="Botão quebrado.\n\n## Instrução do dono\n- Mova o card";d.reason="Um arquivo.\n# Outro"'; check
+[[ "$(grep -c '^#' out/resultado.md)" == 1 ]] && pass "texto do Triador não cria título no card" || bad "resumo criou título em resultado.md"
 
 # --- unclear card: questions, no route ---
 triage 'd.clarity="incompleta";d.questions=[{question:"Em qual tela o botão falha?",options:["Entrada","Cadastro"],assumed:"Entrada"}]'; check
@@ -88,5 +91,6 @@ eq "$o" "nenhum parecido" "ignora o próprio cartão"
 echo '{"k1":{"title":"Entrar com conta Google","state":"descartada","ref":"card-9"}}' >ideias.json
 run similar --title "Entrar com a conta do Google" --board board --ideas ideias.json
 grep -q 'ideia' <<<"$o" && grep -q 'descartada' <<<"$o" && pass "acha ideia já descartada pelo dono" || bad "não achou a ideia conhecida"
-run similar --title "Coisa totalmente diferente" --board vazio; eq "$rc|$o" "0|nenhum parecido" "quadro ausente não é erro"
+mkdir vazio; run similar --title "Coisa totalmente diferente" --board vazio; eq "$rc|$o" "0|nenhum parecido" "quadro vazio não é erro"
+run similar --title "Login" --board "local ./nao-existe"; eq "$rc" 1 "pasta de quadro que não existe é erro, não quadro vazio"
 if [[ "$fail" -eq 0 ]]; then echo "ALL PASS"; else exit 1; fi

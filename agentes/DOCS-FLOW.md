@@ -42,13 +42,17 @@ merge e não publica nada fora do PR.**
    `board.sh find-pr <n>`; não achou → `board.sh claim "PR <n>" ...`. Trava,
    `RUN="$(board.sh run-dir <id> docs)"`, token em `$RUN/lock-token`. O PR vem
    da instrução ou do campo `PR` do cartão: `gh pr view <n> --json
-   state,headRefName,headRefOid,baseRefName,mergeCommit`.
+   state,headRefName,headRefOid,baseRefName,baseRefOid,mergeCommit`. O estado
+   desta execução (`WORKTREE`, `SINCE`) fica em `$RUN/PIPELINE-STATE.md`, que
+   você cria; nunca em campo do cartão.
    - Sem PR, ou `gh` sem acesso → `STATUS=ENTRADA_INSUFICIENTE`.
    - PR fechado sem merge → `STATUS=ENTRADA_INSUFICIENTE`: nada foi entregue.
-   - `$RUN/entrega.md` já existe para este mesmo `headRefOid`:
-     `Contexto: pendente` e o PR agora está mergeado → só o passo 6 e o 8;
-     senão, falta só o fechamento ou já está tudo feito (`STATUS=CONCLUIDO`,
-     sem refazer). `headRefOid` diferente → a entrega mudou: refaça.
+   - `$RUN/entrega.md` já existe e o `headRefOid` de agora é o `Entrega:` ou
+     o `Commit:` gravado nele (o commit da documentação também muda o
+     `headRefOid`) → é a mesma entrega: `Contexto: pendente` e o PR agora
+     está mergeado → só o passo 6 e o 8; senão, falta só o fechamento ou já
+     está tudo feito (`STATUS=CONCLUIDO`, sem refazer). Outro `headRefOid` →
+     a entrega mudou: refaça.
 2. **Cópia de trabalho.**
    - PR aberto → `card-worktree.sh create <id> --existing <headRefName>`. A
      documentação entra como mais um commit do mesmo PR. `BASE` é
@@ -56,16 +60,19 @@ merge e não publica nada fora do PR.**
    - PR mergeado → se `card-worktree.sh list` ainda mostra a cópia da branch
      mergeada, `card-worktree.sh remove <id> --merged <headRefOid>` (recusou:
      `STATUS=PRECISA_DE_HUMANO`, com o motivo). Depois `card-worktree.sh create
-     <id> --branch docs/<id>`. `BASE` é `<mergeCommit>^` e a varredura leva
-     `--head <mergeCommit>`.
+     <id> --branch docs/<id>`. `BASE` é o `baseRefOid` (vale para merge,
+     squash e rebase) e a varredura leva `--head <mergeCommit>`.
 
-   Grave `WORKTREE` e `SINCE` (o `HEAD=` impresso) em `$RUN/PIPELINE-STATE.md`.
+   Grave `WORKTREE` e `SINCE` (o `HEAD=` que o `create` imprimiu) em
+   `$RUN/PIPELINE-STATE.md`. `git -C <WORKTREE> status --porcelain` tem de sair
+   vazio: sobra de outra execução não é sua para commitar nem apagar →
+   `STATUS=PRECISA_DE_HUMANO`, dizendo o que sobrou.
 3. **Varredura.** `node docs-sync.mjs scan --code <WORKTREE> --base <BASE>
    [--head <mergeCommit>] --card <pasta do cartão> --out $RUN`. `WORK=no` →
    nada a documentar: registre no canal, passo 8, sem disparar ninguém.
 4. **Documentador.** Um disparo, com `$RUN/diff.patch`, `$RUN/alvo.json`, o
-   `CARTAO.md`, o `.agents/CONTEXTO.md` (para ler) e o caminho absoluto da
-   cópia. Saídas: os documentos editados na cópia, `$RUN/contexto.json` e
+   `CARTAO.md` (na pasta do cartão, `<QUADRO>/tarefas/<id>/`), o
+   `.agents/CONTEXTO.md` (para ler) e o caminho absoluto da cópia. Saídas: os documentos editados na cópia, `$RUN/contexto.json` e
    `$RUN/documentador.md`.
 5. **Conferência.** `node docs-sync.mjs guard --code <WORKTREE> --since
    <SINCE>`. Saída `3` → redispare o Documentador uma vez com a mensagem. De
@@ -75,7 +82,7 @@ merge e não publica nada fora do PR.**
 6. **Contexto**, só com o PR mergeado e `edits` não vazio: `node docs-sync.mjs
    context --file .agents/CONTEXTO.md --in $RUN/contexto.json --ref
    <referência do cartão>`. Saída `3` → não aplicado: o motivo vai para o
-   resumo, e a entrega segue. Sem `CONTEXTO.md` → diga que falta rodar
+   resumo, e a entrega segue. `ALREADY=yes` → já tinha sido aplicado. Sem `CONTEXTO.md` → diga que falta rodar
    `/orquestrador-init`. PR ainda aberto → `Contexto: pendente` em
    `entrega.md`; a chamada depois do merge aplica, sem disparar ninguém.
 7. **Publicação.** `CHANGED=0` → nada a commitar. Senão, um commit só com os
@@ -84,10 +91,12 @@ merge e não publica nada fora do PR.**
    - PR mergeado → `gh pr create` da branch `docs/<id>`, com o que mudou e o
      PR de origem; `board.sh log <id>` com o link. A cópia fica até esse PR
      ser mergeado.
-8. **Entrega.** `$RUN/entrega.md` com o `headRefOid`, os documentos alterados,
-   o que não foi documentado e `Contexto: aplicado|pendente|nada`. O relatório
-   vai para o canal, depois fechamento, `board.sh unlock` e
-   `STATUS=CONCLUIDO`, com quantos documentos mudaram e o estado do contexto.
+8. **Entrega.** `$RUN/entrega.md` com `Entrega: <headRefOid lido no passo
+   1>`, `Commit: <o commit da documentação, ou nenhum>`, os documentos
+   alterados, o que não foi documentado e `Contexto: aplicado|pendente|nada`.
+   O relatório vai para o canal, depois o fechamento que a instrução pediu
+   (nenhum pedido → nada é movido), `board.sh unlock` e `STATUS=CONCLUIDO`,
+   com quantos documentos mudaram e o estado do contexto.
 
 Em `FALHOU`, `PRECISA_DE_HUMANO` e `ENTRADA_INSUFICIENTE`, solte a trava antes
 de encerrar.
