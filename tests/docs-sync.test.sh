@@ -154,7 +154,7 @@ grep -qF 'Inglês sempre.' CONTEXTO.md && pass "a seção seguinte recebe só a 
 before="$(cat CONTEXTO.md)"; context
 eq "$rc|$(v EDITS)|$(v ALREADY)|$(cat CONTEXTO.md)" "0|0|yes|$before" "repetir a mesma atualização não duplica"
 # a sub-heading with a section's word in it is not the next section
-ctx; sed -i 's/^Inglês\.$/Inglês.\n\n### Decisões de nomenclatura\nNomes curtos./' CONTEXTO.md
+ctx; node -e 'const fs=require("fs");fs.writeFileSync("CONTEXTO.md",fs.readFileSync("CONTEXTO.md","utf8").replace("Inglês.\n","Inglês.\n\n### Decisões de nomenclatura\nNomes curtos.\n"))'  # BSD sed has no \n
 edits 'd.edits=[{section:3,find:"Nomes curtos.",text:"Nomes claros."},{section:4,text:"- Fila em Redis."}]'; context
 eq "$rc" 0 "subtítulo com nome de seção não confunde"
 [[ "$(grep -n 'Fila em Redis' CONTEXTO.md | cut -d: -f1)" -gt "$(grep -n '^## 4' CONTEXTO.md | cut -d: -f1)" ]] && grep -qF 'Nomes claros.' CONTEXTO.md && pass "cada edição na sua seção" || bad "edição na seção errada"
