@@ -65,7 +65,8 @@ sem o modo).
 6. **Resposta do dono.** Traduza-a em listas de ids, sem interpretar além do
    que ele escreveu: `node retro.mjs apply --result $S/retro.json --signals
    $S/sinais.json --agents .agents --board <QUADRO> --project <nome do
-   projeto> --approve <ids> --reject <ids>`.
+   projeto> --approve <ids> --reject <ids>` (ids separados por vírgula; o
+   nome do projeto é o da pasta dele).
    - "Aprovo P2, mas só neste projeto" → `P2:local` (ou `P2:global`).
    - Aprovar um descarte confirma o descarte; recusar um descarte deixa a
      candidata na fila.

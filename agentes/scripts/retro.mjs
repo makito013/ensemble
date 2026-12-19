@@ -75,6 +75,8 @@ const attempt = (action) => {
 const read = (file) => (existsSync(file) ? readFileSync(file, 'utf8').replace(/\r/g, '') : '');
 const plain = (text) => String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const flat = (text) => String(text).replace(/\s+/g, ' ').trim();
+// A rule is written as a list item: a bullet copied with it is dropped.
+const ruleText = (text) => flat(text).replace(/^[-*]\s+/, '');
 const countWords = (text) => (String(text).trim() ? String(text).trim().split(/\s+/).length : 0);
 const keyOf = (persona, rule) => `${persona}|${plain(rule)}`;
 const readJson = (file, what) => {
@@ -182,7 +184,7 @@ function check() {
     }
     if (proposal.verdict === 'descartar') return;
     if (!SCOPES.includes(proposal.scope)) errors.push(`${at}: scope must be one of: ${SCOPES.join(', ')}`);
-    const rule = typeof proposal.rule === 'string' ? flat(proposal.rule) : '';
+    const rule = typeof proposal.rule === 'string' ? ruleText(proposal.rule) : '';
     if (!rule) errors.push(`${at}: rule is missing`);
     else if (countWords(rule) > MAX_RULE_WORDS) errors.push(`${at}: rule has more than ${MAX_RULE_WORDS} words: a rule is one or two sentences`);
     if (!PERSONA.test(proposal.persona ?? '') || !existsSync(join(options.personas, proposal.persona))) {
@@ -219,7 +221,7 @@ function check() {
   const checked = proposals.map((proposal) => ({
     id: proposal.id, verdict: proposal.verdict, reason: proposal.reason.trim(), sources: proposal.sources,
     ...(proposal.verdict !== 'descartar' && {
-      persona: proposal.persona, scope: proposal.scope, rule: flat(proposal.rule), words: proposal.words,
+      persona: proposal.persona, scope: proposal.scope, rule: ruleText(proposal.rule), words: proposal.words,
       ...(proposal.verdict === 'absorver' && { replaces: flat(proposal.replaces) }),
     }),
   }));
@@ -293,7 +295,7 @@ function apply() {
   for (const [id, { approved }] of decisions) {
     const proposal = byId.get(id);
     if (!approved || proposal.verdict === 'descartar') continue;
-    proposal.rule = flat(proposal.rule ?? '');
+    proposal.rule = ruleText(proposal.rule ?? '');
     if (proposal.replaces) proposal.replaces = flat(proposal.replaces);
     if (!proposal.rule) fail(3, `${id}: rule is missing`);
     if (countWords(proposal.rule) > MAX_RULE_WORDS) fail(3, `${id}: rule has more than ${MAX_RULE_WORDS} words: a rule is one or two sentences`);

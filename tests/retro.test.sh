@@ -124,4 +124,5 @@ eq "$rc" 0 "redação do dono é aplicada"
 reword "$(printf 'palavra %.0s' $(seq 1 61))"; eq "$rc" 3 "redação acima do limite de palavras é recusada"
 [[ ! -e .agents/ajustes ]] && pass "recusa não escreve nada" || bad "escreveu mesmo recusando"
 reword "   "; eq "$rc" 3 "redação vazia é recusada"
+reword "- Regra com marcador."; grep -qxF -- "- 2026-12-17: Regra com marcador." .agents/ajustes/*.md && pass "marcador de lista copiado com a regra cai" || bad "regra ficou com dois marcadores"
 if [[ "$fail" -eq 0 ]]; then echo "ALL PASS"; else exit 1; fi
