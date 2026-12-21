@@ -10,7 +10,7 @@ para o **Antigravity (Google Gemini CLI)**. É a versão paralela à pasta `agen
 
 ## Estrutura
 
-Cada skill é uma pasta com um único `SKILL.md` (46 no total, contando `coding-standards`, a única sempre ativa):
+Cada skill é uma pasta com um único `SKILL.md` (52 no total, contando `coding-standards`, a única sempre ativa):
 
 ```
 gemini/
@@ -30,6 +30,9 @@ gemini/
     ├── diagnosticador/        → causa provável de erros de produção, a partir dos logs filtrados
     ├── conselheiro/           → uma das quatro vozes do conselho de ideias
     ├── mediador/              → junta as opiniões do conselho numa lista para votação
+    ├── triador/               → classifica um card cru: tipo, tamanho e rigor
+    ├── curador/               → propõe o destino de cada aprendizado: salvar, absorver ou descartar
+    ├── documentador/          → atualiza a documentação depois de uma entrega
     ├── revisor/               → etapa 9 — revisa o que foi pedido vs. entregue
     ├── seguranca/             → etapa 10 — auditoria de segurança (OWASP)
     │
@@ -49,6 +52,9 @@ gemini/
     ├── orquestrador-erros/    → diagnóstico autônomo de erros pelos logs (AWS ou arquivo)
     ├── orquestrador-ideias/   → conselho que analisa o sistema e propõe ideias
     ├── orquestrador-lapidar/  → o mesmo conselho melhorando uma ideia do dono
+    ├── orquestrador-triagem/  → triagem autônoma: classifica o card e indica o comando
+    ├── orquestrador-retro/    → retrospectiva: propõe mudanças nas personas, aplica só o aprovado
+    ├── orquestrador-docs/     → documentação e CONTEXTO.md depois de uma entrega
     ├── orquestrador-quadro/   → quadro de tarefas (feito/em andamento/pronto) e compartilhamento
     ├── grill/                 → interrogador socrático do orquestrador-plan
     │

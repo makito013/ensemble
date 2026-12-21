@@ -56,7 +56,9 @@ Documentos lidos sob demanda, na instalação global:
 `orquestrador-qa:` e `orquestrador-ajustar-pr:`) e
 `~/agentes-pipeline/agentes/ERROS-FLOW.md` (`orquestrador-erros:`) e
 `~/agentes-pipeline/agentes/CONSELHO-FLOW.md` (`orquestrador-ideias:` e
-`orquestrador-lapidar:`).
+`orquestrador-lapidar:`). `orquestrador-triagem:`, `orquestrador-retro:` e
+`orquestrador-docs:` não carregam esta skill: leem o contrato e o próprio
+fluxo (`TRIAGEM-FLOW.md`, `RETRO-FLOW.md`, `DOCS-FLOW.md`).
 
 **Customização do projeto:** com `AJUSTE=<PERSONA> <caminho>`, o disparo manda
 a skill da etapa ler também esse arquivo, que prevalece; com

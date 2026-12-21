@@ -1,5 +1,5 @@
 // json-registry.mjs — small JSON file shared by runs that may be simultaneous.
-// Used by log-digest.mjs and council.mjs. Throws Error with a clear message.
+// Used by log-digest.mjs, council.mjs, retro.mjs and docs-sync.mjs. Throws Error with a clear message.
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
@@ -13,9 +13,9 @@ export function readRegistry(file) {
   return data;
 }
 
-// Reads, lets `change` edit the object, and replaces the file. One writer at a
-// time; a write takes milliseconds, so a lock older than 5s was left by a dead run.
-export function updateRegistry(file, change) {
+// Runs `action` as the only holder of `<file>.lock`. A write takes milliseconds,
+// so a lock older than 5s was left by a dead run.
+export function withLock(file, action) {
   mkdirSync(dirname(file), { recursive: true });
   const lock = `${file}.lock`;
   const deadline = Date.now() + 20000;
@@ -32,11 +32,18 @@ export function updateRegistry(file, change) {
     }
   }
   try {
+    return action();
+  } finally {
+    unlinkSync(lock);
+  }
+}
+
+// Reads, lets `change` edit the object, and replaces the file, one writer at a time.
+export function updateRegistry(file, change) {
+  withLock(file, () => {
     const data = readRegistry(file);
     change(data);
     writeFileSync(`${file}.tmp`, `${JSON.stringify(data, null, 2)}\n`);
     renameSync(`${file}.tmp`, file);
-  } finally {
-    unlinkSync(lock);
-  }
+  });
 }

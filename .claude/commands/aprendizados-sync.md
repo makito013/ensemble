@@ -28,6 +28,11 @@ Passos:
    a linha de rodapé de modelo, que esse lado não tem). A data do bullet é a data original da entrada na fila (o
    `<data>` que já vem no bullet de `.aprendizados-globais-pendentes.md`),
    não a data de hoje em que o sync está rodando.
+   Bullet que termina com `— absorve: "<trecho atual>"` veio do
+   `/orquestrador-retro` e reescreve uma regra que já existe: mostre ao
+   usuário o trecho atual e o novo e, se aprovado, troque o trecho pela regra
+   nova nos dois arquivos, sem somar bullet. Trecho que não está mais na
+   persona, palavra por palavra: diga isso e pergunte se entra como regra nova.
 4. Depois de decididas todas as regras do arquivo (aprovadas ou
    descartadas), reescreva `<caminho>/.agents/.aprendizados-globais-pendentes.md`
    removendo as entradas processadas. Se não sobrar nenhuma entrada, remova

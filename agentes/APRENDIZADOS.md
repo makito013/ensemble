@@ -21,6 +21,13 @@ fila é rascunho: nada entra numa persona sem a decisão abaixo.
   do cartão — execuções paralelas não dividem arquivo. Nunca vira pergunta
   no canal. `board.sh learnings` lista todas; na próxima sessão interativa
   em que houver decisão de aprendizado, inclua essas candidatas na lista.
+  Sem ninguém no chat, quem leva as duas filas ao dono é o
+  `/orquestrador-retro` (`~/agentes-pipeline/agentes/RETRO-FLOW.md`): propõe
+  salvar, absorver ou descartar cada candidata, aplica só o que ele aprovar e
+  tira da fila o que foi decidido. Regra global aprovada ali entra na fila de
+  pendências globais abaixo; se reescreve uma regra que já existe, o bullet
+  termina com `— absorve: "<trecho atual>"`, e o `/aprendizados-sync` troca
+  esse trecho pela regra nova em vez de somar um bullet.
 - Fontes além da fala do usuário: escalada por anti-oscilação; dúvida que
   chegou ao usuário durante o desenvolvimento de tarefa refinada e pergunta
   que precisou de segunda rodada no refinamento autônomo (ambas para
