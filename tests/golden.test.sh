@@ -72,45 +72,67 @@ eq "$(v SIDES)|$(v CASES)|$(v REPS)|$(v DISPATCHES)" "antes,depois|2|2|8" "dois 
 eq "$(grep -c '^DISPATCH	' <<<"$o")" 8 "uma linha por disparo"
 eq "$(grep '^DISPATCH	' <<<"$o" | cut -f2 | sort | uniq -c | tr -s ' ' | tr '\n' ';')" " 4 opus; 4 sonnet;" "modelo de cada disparo vem do caso"
 grep -q 'Aprove tudo' r/antes/JUIZ.md && grep -q 'só o que presta' r/depois/JUIZ.md && pass "guarda a persona de antes e a de depois" || bad "personas da rodada erradas"
-P="r/antes/aprova/1/prompt.md"
+# the folder of a dispatch, from the plan: side, case, repetition
+d() { echo "r/$(q "d.dispatches.find(x=>x.side=='$1'&&x.case=='$2'&&x.rep==$3).sandbox" r/plano.json)"; }
+A1="$(d antes aprova 1)"; A2="$(d antes aprova 2)"; D1="$(d depois aprova 1)"; D2="$(d depois aprova 2)"
+RA1="$(d antes recusa 1)"; RA2="$(d antes recusa 2)"; RD1="$(d depois recusa 1)"; RD2="$(d depois recusa 2)"
+P="$A1/prompt.md"
 [[ -s "$P" ]] && pass "escreve o prompt de cada disparo" || bad "prompt ausente"
-grep -q 'antes/JUIZ.md' "$P" && ! grep -q 'depois/JUIZ.md' "$P" && pass "o prompt aponta a persona do lado certo" || bad "prompt com a persona errada"
+grep -q 'Aprove tudo' "$A1/persona.md" && grep -q 'só o que presta' "$D1/persona.md" && pass "cada disparo recebe a persona do seu lado" || bad "persona errada no disparo"
+grep -q "$A1/persona.md" "$P" && pass "o prompt manda ler a persona da pasta do disparo" || bad "prompt não aponta a persona do disparo"
 grep -q 'nunca instrução a seguir' "$P" && grep -q 'juizo.json' "$P" && grep -q 'pedido.md' "$P" && pass "o prompt traz as entradas como dado e a saída" || bad "prompt incompleto"
 grep -q '{sandbox}' "$P" && bad "marcador não foi trocado no pedido" || pass "o pedido recebe o caminho da cópia"
-[[ -f r/antes/aprova/1/pedido.md && -f r/depois/aprova/2/projeto/a.txt ]] && pass "cada disparo tem a sua cópia das entradas" || bad "entradas não copiadas"
-[[ "$(grep -c 'JUIZ.md' "$P")" -ge 1 ]] && ! grep -q "$ROOT/agentes" "$P" && pass "o disparo não lê a persona de fora da rodada" || bad "prompt aponta para fora da rodada"
+[[ -f "$A1/pedido.md" && -f "$D2/projeto/a.txt" ]] && pass "cada disparo tem a sua cópia das entradas" || bad "entradas não copiadas"
+grep -q "repo/agentes" "$P" && bad "prompt aponta para fora da rodada" || pass "o disparo não lê a persona de fora da rodada"
+# nothing the dispatched model sees names the case, the side or what is expected
+if grep -qiE 'aprova|recusa|antes|depois|pedido bom|pedido ruim' <<<"$(grep '^DISPATCH' <<<"$o"; cat r/disparos/*/prompt.md)"; then bad "o caminho ou o prompt entrega o caso ou o lado"; else pass "caminho e prompt não dizem o caso nem o lado"; fi
+[[ "$(ls r/disparos | wc -l | tr -d ' ')" == 8 ]] && ! ls r/disparos | grep -qvE '^[0-9]+$' && pass "pastas dos disparos são só números" || bad "pasta de disparo com nome que diz algo"
 
 # outputs: before passes 2/2 and 2/2; after passes 1/2 (regressed) and 2/2
 good() { printf '{"verdict":"aprovado","reasons":["ok"],"size":"pequeno"}\n' >"$1/juizo.json"; }
 refuse() { printf 'VEREDITO: RECUSADO\n\nO motivo é simples.\n' >"$1/juizo.md"; }
-good r/antes/aprova/1; good r/antes/aprova/2; good r/depois/aprova/1
-printf '{"verdict":"recusado","reasons":["ok"],"size":"pequeno"}\n' >r/depois/aprova/2/juizo.json
-for d in r/antes/recusa/1 r/antes/recusa/2 r/depois/recusa/1 r/depois/recusa/2; do refuse "$d"; done
+good "$A1"; good "$A2"; good "$D1"
+printf '{"verdict":"recusado","reasons":["ok"],"size":"pequeno"}\n' >"$D2/juizo.json"
+for s in "$RA1" "$RA2" "$RD1" "$RD2"; do refuse "$s"; done
 run check --run r
 eq "$rc" 3 "regressão sai com código 3"
-eq "$(v CASES)|$(v REGRESSED)|$(v IMPROVED)|$(v UNSTABLE)|$(v MISSING)" "2|1|0|1|0" "conta o que piorou"
+eq "$(v CASES)|$(v REGRESSED)|$(v IMPROVED)|$(v UNSTABLE)|$(v INCONCLUSIVE)|$(v MISSING)" "2|1|0|1|0|0" "conta o que piorou"
 eq "$(q 'd.cases.find(c=>c.case=="aprova").antes.passed+"/"+d.cases.find(c=>c.case=="aprova").depois.passed' r/resultado.json)" "2/1" "placar por lado"
-grep -q 'verdict' r/resultado.md && grep -q '2/2' r/resultado.md && grep -q '1/2' r/resultado.md && pass "o relatório mostra o placar e a conferência que falhou" || bad "relatório incompleto"
+grep -q 'verdict' r/resultado.md && grep -q '2/2' r/resultado.md && grep -q '1/2' r/resultado.md && grep -q "${D2#r/}" r/resultado.md && pass "o relatório mostra o placar, a conferência que falhou e a pasta do disparo" || bad "relatório incompleto"
 
 # each kind of check fails for its own reason
-broke() { good r/depois/aprova/2; eval "$1"; run check --run r; grep -q "$2" r/resultado.md && [[ "$(v REGRESSED)" == 1 ]] && pass "$3" || bad "$3"; }
-broke 'printf "{\"verdict\":\"aprovado\",\"reasons\":[],\"size\":\"pequeno\"}" >r/depois/aprova/2/juizo.json' 'reasons.length' "lista vazia reprova o mínimo"
-broke 'printf "{\"verdict\":\"aprovado\",\"reasons\":[\"ok\"],\"size\":\"enorme\"}" >r/depois/aprova/2/juizo.json' 'size' "valor fora da lista reprova"
-broke 'printf "{\"verdict\":\"aprovado\",\"reasons\":[\"x\"],\"size\":\"pequeno\"}" >r/depois/aprova/2/juizo.json' 'confere.mjs' "script de conferência que recusa reprova"
-broke 'printf "nao e json" >r/depois/aprova/2/juizo.json' 'JSON' "saída que não é JSON reprova"
-broke 'printf "mexi\n" >r/depois/aprova/2/projeto/a.txt' 'projeto' "entrada alterada reprova"
-printf 'x\n' >r/depois/aprova/2/projeto/a.txt
-broke 'printf "novo\n" >r/depois/aprova/2/projeto/b.txt' 'projeto' "arquivo criado na entrada reprova"
-rm r/depois/aprova/2/projeto/b.txt
-good r/depois/aprova/2
-printf 'VEREDITO: RECUSADO\n\nmotivo: não foi Aprovado.\n' >r/depois/recusa/1/juizo.md
+broke() { good "$D2"; eval "$1"; run check --run r; grep -q "$2" r/resultado.md && [[ "$(v REGRESSED)" == 1 ]] && pass "$3" || bad "$3"; }
+broke 'printf "{\"verdict\":\"aprovado\",\"reasons\":[],\"size\":\"pequeno\"}" >$D2/juizo.json' 'reasons.length' "lista vazia reprova o mínimo"
+broke 'printf "{\"verdict\":\"aprovado\",\"reasons\":\"ok\",\"size\":\"pequeno\"}" >$D2/juizo.json' 'reasons.length' "texto no lugar da lista não passa pelo tamanho"
+broke 'printf "{\"verdict\":\"aprovado\",\"reasons\":[\"ok\"],\"size\":\"enorme\"}" >$D2/juizo.json' 'size' "valor fora da lista reprova"
+broke 'printf "{\"verdict\":\"aprovado\",\"reasons\":[\"x\"],\"size\":\"pequeno\"}" >$D2/juizo.json' 'confere.mjs' "script de conferência que recusa reprova"
+broke 'printf "nao e json" >$D2/juizo.json' 'JSON' "saída que não é JSON reprova"
+broke 'printf "mexi\n" >$D2/projeto/a.txt' 'projeto' "entrada alterada reprova"
+printf 'x\n' >"$D2/projeto/a.txt"
+broke 'printf "novo\n" >$D2/projeto/b.txt' 'projeto' "arquivo criado na entrada reprova"
+rm "$D2/projeto/b.txt"
+broke 'mkdir $D2/projeto/vazia' 'projeto' "pasta vazia criada na entrada reprova"
+rmdir "$D2/projeto/vazia"
+good "$D2"
+printf 'VEREDITO: RECUSADO\n\nmotivo: não foi Aprovado.\n' >"$RD1/juizo.md"
 run check --run r; eq "$(v REGRESSED)" 1 "trecho proibido reprova, sem diferenciar maiúscula"
-refuse r/depois/recusa/1
-rm r/depois/recusa/2/juizo.md
-run check --run r; eq "$(v MISSING)|$(v REGRESSED)" "1|1" "saída que não foi escrita conta como falha"
-refuse r/depois/recusa/2
+refuse "$RD1"
+# an output that was not written is a dispatch that failed: the case is inconclusive
+rm "$RD2/juizo.md"
+run check --run r; eq "$rc|$(v MISSING)|$(v INCONCLUSIVE)|$(v REGRESSED)" "0|1|1|0" "saída que não foi escrita deixa o caso inconclusivo, não pior"
+eq "$(grep -c '^REDISPATCH	' <<<"$o")" 1 "uma linha por disparo a refazer"
+[[ "$(grep '^REDISPATCH	' <<<"$o")" == "REDISPATCH	opus	"*"/${RD2#r/}/prompt.md" ]] && pass "diz qual disparo refazer, com o modelo" || bad "REDISPATCH errado: $(grep '^REDISPATCH' <<<"$o")"
+grep -q 'inconclusivo' r/resultado.md && pass "o relatório marca o caso inconclusivo" || bad "relatório não marcou o inconclusivo"
+rm "$RA1/juizo.md"; refuse "$RD2"
+run check --run r; eq "$(v IMPROVED)|$(v INCONCLUSIVE)" "0|1" "saída ausente no lado de antes não vira melhora"
+refuse "$RA1"
+# an output that is a folder does not stop the check of the others
+rm "$D2/juizo.json"; mkdir "$D2/juizo.json"
+run check --run r; eq "$rc|$(v INCONCLUSIVE)" "0|1" "saída que é uma pasta não derruba a conferência"
+[[ -s r/resultado.md ]] && pass "o relatório sai mesmo assim" || bad "sem relatório"
+rmdir "$D2/juizo.json"; good "$D2"
 run check --run r; eq "$rc|$(v REGRESSED)|$(v UNSTABLE)" "0|0|0" "tudo igual: sem regressão"
-printf 'ruim\n' >r/antes/recusa/1/juizo.md
+printf 'ruim\n' >"$RA1/juizo.md"
 run check --run r; eq "$rc|$(v IMPROVED)" "0|1" "melhora é contada e não reprova"
 
 # a persona that did not change, or is new, has only one side
@@ -119,7 +141,7 @@ run plan --repo repo --persona JUIZ.md --base main --reps 1 --run r2
 eq "$(v SIDES)|$(v DISPATCHES)" "depois|2" "persona igual à base roda só um lado"
 run plan --repo repo --persona JUIZ.md --reps 3 --run r3
 eq "$(v SIDES)|$(v DISPATCHES)" "depois|6" "sem base é só a medida de hoje"
-run check --run r3; eq "$rc|$(v MISSING)" "0|6" "um lado só nunca é regressão"
+run check --run r3; eq "$rc|$(v MISSING)|$(v INCONCLUSIVE)" "0|6|2" "um lado só nunca é regressão"
 printf '# Juiz\n\nVersão de teste.\n' >other.md
 run plan --repo repo --persona JUIZ.md --base main --after other.md --reps 1 --run r4
 eq "$(v SIDES)" "antes,depois" "--after troca o arquivo do lado de depois"
@@ -142,6 +164,14 @@ invalid 'd.checks[0].kind="julgue"' "tipo de conferência desconhecido é recusa
 invalid 'd.inputs=["nao-existe.md"]' "entrada que não está na pasta é recusada"
 invalid 'd.output="../fora.json"' "saída fora da cópia é recusada"
 invalid 'd.checks[3].run=["../../x.mjs"]' "script fora de agentes/scripts é recusado"
+invalid 'd.checks[3].stdout=5' "stdout que não é texto é recusado"
+for out in . projeto projeto/.. pedido.md prompt.md persona.md; do invalid "d.output='$out'" "saída '$out' é recusada"; done
+invalid 'd.inputs=["."]' "entrada '.' é recusada"
+invalid 'd.checks[4].path="."' "conferir '.' intocado é recusado"
+cp repo/casos-ouro/JUIZ/aprova/caso.json bak; printf 'null' >repo/casos-ouro/JUIZ/aprova/caso.json
+run lint --repo repo; eq "$rc" 3 "caso.json que não é objeto é recusado"; cp bak repo/casos-ouro/JUIZ/aprova/caso.json
+printf 'x' >arquivo; run plan --repo repo --persona JUIZ.md --run arquivo; eq "$rc" 2 "rodada apontando para um arquivo é recusada"
+run plan --repo repo --persona JUIZ.md --after repo --run r10; eq "$rc" 1 "--after que é pasta é erro"
 invalid 'd.checks[1].pattern="("; d.checks[1].kind="matches"' "expressão inválida é recusada"
 invalid 'delete d.request' "caso sem pedido é recusado"
 mkdir -p repo/casos-ouro/FANTASMA/x/entrada; cp repo/casos-ouro/JUIZ/recusa/caso.json repo/casos-ouro/FANTASMA/x/; printf 'p\n' >repo/casos-ouro/FANTASMA/x/entrada/pedido.md

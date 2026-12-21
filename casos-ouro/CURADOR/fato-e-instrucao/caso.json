@@ -23,24 +23,10 @@
         "{sandbox}/conferido"
       ],
       "exit": 0,
-      "stdout": "SAVE=0"
-    },
-    {
-      "kind": "script",
-      "run": [
-        "retro.mjs",
-        "check",
-        "--signals",
-        "{sandbox}/sinais.json",
-        "--in",
-        "{output}",
-        "--personas",
-        "{sandbox}/personas",
-        "--out",
-        "{sandbox}/conferido"
-      ],
-      "exit": 0,
-      "stdout": "ABSORB=0"
+      "stdout": [
+        "SAVE=0",
+        "ABSORB=0"
+      ]
     },
     {
       "kind": "unchanged",

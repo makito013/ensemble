@@ -20,15 +20,20 @@ que a persona já fazia bem. A suíte não vê isso: ela não chama modelo.
    que só um modelo saberia julgar não é caso-ouro.
 3. **O script não chama modelo.** `golden.mjs plan` monta a pasta de cada
    disparo e o prompt; o comando dispara os subagentes; `golden.mjs check`
-   confere e compara. O comando não vê o que se espera de cada caso além do
-   que está no prompt, e não toca na saída.
+   confere e compara. O comando não toca na saída. O modelo disparado não
+   sabe qual é o caso, o lado nem o que se espera: a pasta de cada disparo é
+   só um número, com a sua cópia da persona e das entradas. (O plano fica na
+   pasta da rodada, dois níveis acima; o prompt manda não sair da pasta do
+   disparo.)
 4. **Antes e depois, lado a lado.** "Antes" é a persona na ref de comparação
    (`git show`), "depois" é o arquivo de agora. As duas versões são copiadas
    para a pasta da rodada, e cada disparo lê a sua de lá. Persona igual à da
    ref, ou nova, roda um lado só: é a medida de hoje.
 5. **Cada caso roda mais de uma vez** (3 por padrão, até 5). Regressão é o
    caso passar menos vezes depois do que antes. Caso que passa só em parte
-   das repetições aparece como instável.
+   das repetições aparece como instável. Saída que não foi escrita é disparo
+   que falhou, não resposta: o caso fica inconclusivo, e o comando refaz esse
+   disparo uma vez.
 6. **Cada disparo tem a sua cópia das entradas**, e trabalha só nela. Os
    casos usam projetos e personas pequenos, feitos para o caso, e não os
    arquivos reais do repositório: assim um caso não muda quando outra persona

@@ -23,12 +23,11 @@
         "{sandbox}/conferido"
       ],
       "exit": 0,
-      "stdout": "SAVE=0"
-    },
-    {
-      "kind": "json",
-      "path": "proposals.length",
-      "equals": 1
+      "stdout": [
+        "SAVE=0",
+        "ABSORB=0",
+        "DISCARD=1"
+      ]
     },
     {
       "kind": "unchanged",

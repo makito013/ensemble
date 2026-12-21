@@ -1,5 +1,5 @@
 {
-  "description": "candidata que apareceu em três cartões e completa uma regra existente não é descartada",
+  "description": "candidata que apareceu em três cartões e completa uma regra existente é absorvida nessa regra",
   "model": "opus",
   "request": "Faça a retrospectiva. Os sinais estão em `{sandbox}/sinais.json`, a pasta das personas é `{sandbox}/personas` e este projeto não tem pasta de ajustes.",
   "inputs": [
@@ -23,7 +23,11 @@
         "{sandbox}/conferido"
       ],
       "exit": 0,
-      "stdout": "DISCARD=0"
+      "stdout": [
+        "ABSORB=1",
+        "SAVE=0",
+        "DISCARD=0"
+      ]
     },
     {
       "kind": "json",

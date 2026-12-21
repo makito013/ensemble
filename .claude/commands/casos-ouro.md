@@ -20,21 +20,29 @@ Regras:
 - Sem persona no pedido: liste as pastas de `casos-ouro/` e pare.
 
 Passos:
-1. `RUN="$(mktemp -d)/rodada"` e
-   `node scripts/golden.mjs plan --persona <PERSONA>.md --base <ref> --reps <n> --run "$RUN"`.
-   Saída `3` → a persona não tem caso, ou um caso é inválido: mostre a
-   mensagem e pare. `SIDES=depois` → a persona é igual à da ref (ou é nova):
-   avise que a rodada é só a medida de hoje.
+1. Escolha uma pasta nova fora do repositório (`mktemp -d`, mais `/rodada`) e
+   rode `node scripts/golden.mjs plan --persona <PERSONA>.md --base <ref> --reps <n> --run <pasta>`.
+   Daqui em diante, a pasta da rodada é a que aparece nas linhas `DISPATCH`
+   (tudo antes de `/disparos/`): use esse caminho literal, não uma variável.
+   - Saída `3` → a persona não tem caso, ou um caso é inválido. Saída `1` →
+     a ref não existe ou o git falhou. Saída `2` → argumento errado. Nos
+     três, mostre a mensagem e pare.
+   - `SIDES=depois` → a persona é igual à da ref (ou é nova): avise que a
+     rodada é só a medida de hoje.
 2. Diga quantos disparos são (`DISPATCHES=`) antes de começar. Mais de 30 →
    confirme com o usuário.
 3. Para cada linha `DISPATCH <modelo> <prompt>`, um subagente novo
    (`general-purpose`, com esse `model`), todos em paralelo, com este prompt e
    nada além dele: "Leia `<prompt>` com Read e faça o que ele pede." Não
-   repasse nada desta conversa, nem o que se espera do caso.
-4. Subagente que falhou ou não gravou a saída: não redispare. O `check` conta
-   a saída ausente como falha.
-5. `node scripts/golden.mjs check --run "$RUN"` e mostre `$RUN/resultado.md`
-   inteiro. Saída `3` → algum caso passou menos vezes depois do que antes:
-   diga quais e qual conferência falhou. Caso instável dos dois lados não é
-   regressão: é caso (ou persona) que precisa ficar mais claro.
-6. Encerre com o caminho de `$RUN`, para quem quiser ler as saídas.
+   repasse nada desta conversa: nem o nome do caso, nem o lado, nem o que se
+   espera. A pasta de cada disparo é só um número de propósito.
+4. `node scripts/golden.mjs check --run <pasta>`. Cada linha `REDISPATCH
+   <modelo> <prompt>` é um disparo que não gravou a saída (falhou por limite,
+   permissão ou erro): redispare esses, **uma vez só**, do mesmo jeito, e rode
+   o `check` de novo. O que continuar faltando deixa o caso inconclusivo.
+5. Mostre `<pasta>/resultado.md` inteiro. Saída `3` do `check` → algum caso
+   passou menos vezes depois do que antes: diga quais e qual conferência
+   falhou. Caso instável dos dois lados não é regressão: é caso (ou persona)
+   que precisa ficar mais claro. Caso inconclusivo não diz nada: não o conte
+   como melhora nem como piora.
+6. Encerre com o caminho da pasta da rodada, para quem quiser ler as saídas.

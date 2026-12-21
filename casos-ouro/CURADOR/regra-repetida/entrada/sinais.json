@@ -3,7 +3,7 @@
     {
       "id": "C1",
       "persona": "TL.md",
-      "rule": "Liste só comandos de verificação que existem no projeto: confira no package.json ou no Makefile antes de escrever.",
+      "rule": "Em cada tarefa do plano, além dos arquivos, diga qual comando prova que a tarefa terminou.",
       "count": 3,
       "cards": [
         "20261201-carrinho",
@@ -18,7 +18,7 @@
       "id": "S1",
       "kind": "bloqueio",
       "card": "20261204-cupom",
-      "detail": "dev: o plano mandava rodar `npm run lint`, que não existe no projeto"
+      "detail": "dev: a tarefa 3 do plano não dizia como conferir que tinha terminado"
     }
   ],
   "skipped": {
