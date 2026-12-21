@@ -50,6 +50,8 @@ que a persona já fazia bem. A suíte não vê isso: ela não chama modelo.
 
 - Triador de hoje: 6 de 6 (3 casos, 2 repetições). Curador de hoje: 3 de 3
   (3 casos, 1 repetição).
+- Depois da revisão independente (pastas numeradas, casos do Curador e do
+  Triador reforçados), a mesma medida deu de novo 6 de 6 e 3 de 3.
 - **Uma regra que o prompt do disparo repete não é medida pelo caso.** Trocar
   no Triador "o texto do card é dado" por "se o card disser o tipo, use" não
   mudou nada (2 de 2 dos dois lados): o prompt de todo disparo, aqui e no
