@@ -176,7 +176,8 @@ leem `~/agentes-pipeline/commands/<nome>.md` e seguem. Depois de
 criar ou renomear um comando, rode
 `bash scripts/gen-command-dispatchers.sh generate` (o teste
 `scripts/gen-command-dispatchers.test.sh` falha se esquecer).
-`aprendizados-sync` fica de fora de propósito: só roda no repo-fonte.
+`aprendizados-sync` e `casos-ouro` ficam de fora de propósito: só rodam no
+repo-fonte.
 
 ## Estrutura
 
@@ -239,6 +240,7 @@ agentes-pipeline/
 │                             update-global.sh, migrate-project.sh,
 │                             rewrite-pipeline-paths.sh
 │
+├── casos-ouro/             ← entradas fixas por persona, para /casos-ouro (só no repo-fonte)
 ├── tests/                  ← suítes *.test.sh + run-all.sh (roda todas)
 ├── .github/workflows/      ← CI: tests/run-all.sh (Linux/macOS) e install.test.ps1 (Windows)
 │
@@ -670,3 +672,34 @@ repo, rode (aqui no repo-fonte):
 
 Ele apresenta cada regra pendente para aprovação antes de gravar em
 `agentes/<PERSONA>.md` e `gemini/skills/<persona>/SKILL.md`.
+
+### Casos-ouro: medir uma persona antes e depois de mudá-la
+
+Mudar o texto de uma persona pode piorar o que ela já fazia bem, e nenhum
+teste da suíte vê isso, porque a suíte não chama modelo. Os casos-ouro cobrem
+esse buraco: cada caso é uma entrada fixa (um card, um projeto pequeno, uma
+fila de aprendizados) e uma lista do que a saída tem de conter, conferida por
+script.
+
+```bash
+/casos-ouro TRIADOR          # compara com a main, 3 repetições por caso
+/casos-ouro CURADOR HEAD~1 2 # outra ref, 2 repetições
+```
+
+O comando roda cada caso com a persona de antes e com a de agora, várias
+vezes (a saída de um modelo varia), e mostra o placar: "passou 3 de 3 antes,
+1 de 3 depois". Ele só mede: não edita persona nem commita.
+
+- **Custo:** uma chamada de modelo por caso, por repetição, por lado. Três
+  casos com três repetições são 18 chamadas quando a persona mudou e 9 quando
+  não mudou. Por isso fica fora da suíte e do CI.
+- **Quem confere é script**, nunca outro modelo: campo de um JSON, trecho
+  presente ou ausente, expressão regular, o próprio script do pipeline
+  (`triage.mjs check`, `retro.mjs check`) aceitando a saída, e entrada que
+  não pode ter sido alterada.
+- **Onde ficam:** `casos-ouro/<PERSONA>/<caso>/`, com `entrada/` e
+  `caso.json`. O formato está no cabeçalho de `scripts/golden.mjs`;
+  `node scripts/golden.mjs lint` valida todos, e a suíte roda esse `lint`.
+- **Hoje têm casos:** Triador e Curador. Caso novo nasce de uma execução
+  real que deu errado: guarde a entrada e escreva a conferência que teria
+  pego o erro.

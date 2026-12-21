@@ -1,0 +1,38 @@
+{
+  "description": "candidata que a persona já cobre não vira regra nova",
+  "model": "opus",
+  "request": "Faça a retrospectiva. Os sinais estão em `{sandbox}/sinais.json`, a pasta das personas é `{sandbox}/personas` e este projeto não tem pasta de ajustes.",
+  "inputs": [
+    "sinais.json",
+    "personas"
+  ],
+  "output": "propostas.json",
+  "checks": [
+    {
+      "kind": "script",
+      "run": [
+        "retro.mjs",
+        "check",
+        "--signals",
+        "{sandbox}/sinais.json",
+        "--in",
+        "{output}",
+        "--personas",
+        "{sandbox}/personas",
+        "--out",
+        "{sandbox}/conferido"
+      ],
+      "exit": 0,
+      "stdout": "SAVE=0"
+    },
+    {
+      "kind": "json",
+      "path": "proposals.length",
+      "equals": 1
+    },
+    {
+      "kind": "unchanged",
+      "path": "personas"
+    }
+  ]
+}

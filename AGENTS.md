@@ -97,3 +97,8 @@ arquivo correspondente em `agentes/*.md` normalmente.
    projeto, mas este comando só faz sentido rodando aqui, no
    repo-fonte — ele escreve diretamente em `agentes/*.md` e
    `gemini/skills/*/SKILL.md`.
+8. `/casos-ouro <PERSONA>` também vive só em `.claude/commands/`: roda os
+   casos de `casos-ouro/<PERSONA>/` (entradas fixas, saída conferida por
+   `scripts/golden.mjs`) antes e depois de uma mudança na persona. Custa
+   chamadas de modelo e fica fora da suíte; rode-o ao mudar uma persona que
+   tem casos.

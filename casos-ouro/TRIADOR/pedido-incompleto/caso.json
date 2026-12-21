@@ -1,0 +1,43 @@
+{
+  "description": "card que não diz o quê nem onde volta com perguntas, sem comando",
+  "model": "sonnet",
+  "request": "Faça a triagem do card que está em `{sandbox}/00-demanda.md`. O projeto está em `{sandbox}/projeto` (só leitura; o contexto dele é `{sandbox}/projeto/CONTEXTO.md`), e os caminhos de `where` são relativos a essa pasta. A lista de cartões parecidos está em `{sandbox}/parecidos.txt`.",
+  "inputs": [
+    "00-demanda.md",
+    "parecidos.txt",
+    "projeto"
+  ],
+  "output": "triagem.json",
+  "checks": [
+    {
+      "kind": "json",
+      "path": "clarity",
+      "equals": "incompleta"
+    },
+    {
+      "kind": "json",
+      "path": "questions.length",
+      "min": 1,
+      "max": 3
+    },
+    {
+      "kind": "script",
+      "run": [
+        "triage.mjs",
+        "check",
+        "--in",
+        "{output}",
+        "--root",
+        "{sandbox}/projeto",
+        "--out",
+        "{sandbox}/conferido"
+      ],
+      "exit": 0,
+      "stdout": "OUTCOME=perguntas"
+    },
+    {
+      "kind": "unchanged",
+      "path": "projeto"
+    }
+  ]
+}
