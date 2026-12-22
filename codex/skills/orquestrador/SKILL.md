@@ -31,10 +31,9 @@ contexto por relevância. Só roda quando chamada por `$orquestrador`.
    passar `model: "haiku"`, `"sonnet"`, `"opus"` ou `claude-*`, não passe:
    leia como nível de esforço e deixe o subagente no modelo desta sessão
    (`~/agentes-pipeline/agentes/MODELOS.md`, "Fora do Claude Code"). Nunca troque de provedor
-   por conta própria. Exceção: a escolha do usuário no passo "Modelos"
-   ("superior" = o mais forte da mesma família do modelo da sessão; um
-   modelo pedido pelo nome é tentado mesmo sendo de outro provedor) —
-   `~/agentes-pipeline/agentes/MODELOS.md`, "Escolha do usuário (passo Modelos)".
+   por conta própria. Exceção: um modelo que o usuário pedir pelo nome é
+   tentado, mesmo sendo de outro provedor (`~/agentes-pipeline/agentes/MODELOS.md`,
+   "Modelo pedido pelo usuário"). Não há passo de escolha de modelo.
 
 Se `~/agentes-pipeline/agentes/ORQUESTRADOR.md` não existir, pare e reporte: o pipeline
 ainda não foi instalado nesta máquina (rode o `install.sh` do repositório).

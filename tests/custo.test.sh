@@ -207,20 +207,32 @@ for f in "$ROOT"/codex/skills/*/SKILL.md "$ROOT"/cursor/skills/*/SKILL.md; do
   check "$f" 'Fora do Claude Code' "$n não passa modelo Claude"
 done
 
-# --- the "Modelos" wizard step: user choice beats the table, in every engine ---
-check "$A/MODELOS.md" 'Escolha do usuário (passo Modelos)' "MODELOS.md resolve a escolha do usuário"
-check "$A/MODELOS.md" 'sessão `opus` → `fable`' "MODELOS.md: superior no Claude Code é um degrau acima da sessão"
-check "$A/MODELOS.md" 'mesma família do modelo' "MODELOS.md: superior fora do Claude Code fica na família da sessão"
+# --- the Orquestrador picks the model; the user is asked only before `fable` ---
+check "$A/MODELOS.md" '## Quem decide o modelo' "MODELOS.md: o Orquestrador decide o modelo"
+check "$A/MODELOS.md" '## Subir para `fable`' "MODELOS.md: regra para subir para fable"
+check "$A/MODELOS.md" 'aceita `fable`' "MODELOS.md: diz como saber se há acesso ao fable"
+check "$A/MODELOS.md" 'Posso rodar' "MODELOS.md: subir para fable é pergunta ao usuário"
+check "$A/MODELOS.md" 'Fable: sem acesso' "MODELOS.md: fable indisponível é registrado e não se pergunta de novo"
 check "$A/MODELOS.md" 'nunca troque em silêncio' "MODELOS.md: modelo pedido indisponível é avisado"
+check "$A/MODELOS.md" 'nunca sobe para `fable`' "MODELOS.md: modo autônomo não sobe para fable sozinho"
+check_absent "$A/MODELOS.md" 'passo Modelos' "MODELOS.md: não há mais passo de escolha de modelo"
+check_absent "$A/MODELOS.md" 'Superior em todas' "MODELOS.md: sem a opção 'superior em todas'"
 for f in "$A/ORQUESTRADOR.md" "$G/orquestrador/SKILL.md"; do
-  check "$f" '**Modelos** — *"Usar modelo superior em alguma etapa?"*' "${f#"$ROOT"/}: assistente tem o passo Modelos"
+  check_absent "$f" 'Usar modelo superior' "${f#"$ROOT"/}: assistente não pergunta o modelo"
+  check_absent "$f" 'passo "Modelos"' "${f#"$ROOT"/}: nada aponta para o passo Modelos"
+  check "$f" '4. **Time de Design**' "${f#"$ROOT"/}: passos renumerados"
+  check "$f" '6. **Resumo**' "${f#"$ROOT"/}: resumo é o passo 6"
 done
-check "$A/PIPELINE.md" 'Modelos: <padrão' "PIPELINE-STATE.md grava os modelos escolhidos"
+check "$A/ORQUESTRADOR.md" 'Subir para `fable`' "ORQUESTRADOR.md: o resumo aponta a pergunta do fable"
+check_absent "$ROOT/README.md" 'superior em todas as etapas' "README: sem o passo de modelos"
+check "$ROOT/README.md" 'Posso rodar' "README: explica a pergunta do fable"
+check "$A/PIPELINE.md" 'Modelos: <padrão' "PIPELINE-STATE.md grava os modelos decididos"
 check "$A/scripts/pipeline-status.sh" "field 'Modelos'" "pipeline-status mostra os modelos escolhidos"
 for f in "$ROOT"/codex/skills/*/SKILL.md "$ROOT"/cursor/skills/*/SKILL.md; do
   n="${f#"$ROOT"/}"
   [[ "$n" == */init-project/* ]] && continue
-  check "$f" 'Escolha do usuário' "$n respeita a escolha de modelo do usuário"
+  check "$f" 'Modelo pedido pelo usuário' "$n respeita o modelo que o usuário pedir pelo nome"
+  check_absent "$f" 'passo Modelos' "$n não aponta para o passo Modelos"
 done
 
 exit $fail

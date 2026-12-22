@@ -15,8 +15,8 @@ Claude Code (`"haiku"`, `"sonnet"`, `"opus"` ou `"fable"`) — nunca dependa
 do default da ferramenta, que herda o modelo da sessão principal e não é
 garantido.
 
-**A escolha do usuário vem antes da tabela** — ver "Escolha do usuário
-(passo Modelos)" abaixo.
+**Quem escolhe é o Orquestrador**, não o usuário: ver "Quem decide o
+modelo" abaixo. Não existe passo de escolha de modelo no assistente.
 
 ## Fora do Claude Code (Codex, Cursor, Gemini/Antigravity)
 
@@ -29,45 +29,68 @@ o subagente usa o modelo desta sessão, que é o que o usuário escolheu.
 Leia a tabela abaixo só como **nível de esforço**: `haiku` = leve,
 `sonnet` = padrão, `opus` = forte. Se a ferramenta de subagente da engine
 tiver um ajuste de esforço/raciocínio (não de modelo), use-o conforme o
-nível. Trocar o modelo, mesmo dentro do mesmo provedor, só pela escolha do
-usuário (abaixo).
+nível. Trocar o modelo, mesmo dentro do mesmo provedor, só se o usuário
+pedir um modelo pelo nome (abaixo).
 
-## Escolha do usuário (passo Modelos)
+## Quem decide o modelo
 
-O passo "Modelos" do assistente (`ORQUESTRADOR.md`) — ou um pedido escrito
-na demanda ou no meio do pipeline ("use opus no TL") — define o modelo por
-etapa. Grave a escolha no `PIPELINE-STATE.md` (linha `Modelos:`) e aplique
-em todo disparo, inclusive retrabalho e retomada depois de um `/clear`.
+O Orquestrador decide o modelo de cada disparo, sem perguntar. Grave o que
+decidiu no `PIPELINE-STATE.md` (linha `Modelos:`: `padrão`, ou só o que saiu
+do padrão, com o motivo) e aplique em todo disparo, inclusive retrabalho e
+retomada depois de um `/clear`.
 
-Opções do passo (até 4, a recomendada primeiro): **Padrão**
-(recomendado) · **Superior em todas** · **Escolher por etapa** (texto
-livre: "superior no Arquiteto e no Dev", "sonnet no X e opus no Y", ou um
-modelo pelo nome). Antes da pergunta, diga em 1 linha qual modelo é o
-"superior" nesta engine.
+Por etapa, nesta ordem:
 
-Precedência, por etapa:
-
-1. **Modelo nomeado pelo usuário** ("sonnet no Dev, opus no Arquiteto",
-   "fable no TL") → passe esse modelo, em qualquer engine — é o único caso
-   em que fora do Claude Code um modelo Claude pode ser pedido. Se a
-   ferramenta de subagente não aceitar escolher modelo ou não tiver esse,
-   avise em 1 linha e rode no padrão; nunca troque em silêncio por outro.
-2. **"Superior"** (nesta etapa ou em todas) → o modelo um degrau acima do
-   modelo desta sessão (do Orquestrador), **na mesma família/provedor**,
-   nunca abaixo do padrão da etapa:
-   - **Claude Code** — escada `haiku` < `sonnet` < `opus` < `fable`:
-     sessão `sonnet` → `opus`; sessão `opus` → `fable`; sessão `fable` →
-     `fable` (já é o topo).
-   - **Outras engines** — o modelo mais capaz da mesma família do modelo
-     da sessão que a ferramenta de subagente aceita (ex.: no Cursor, com
-     a sessão num modelo Grok, o Grok mais forte da lista do Cursor).
-     Superior nunca vira outro provedor por inferência. Se não der para
-     saber o modelo da sessão, ou a ferramenta não deixar escolher, diga
-     isso no passo e pergunte qual modelo usar.
-   - No passo, diga em 1 linha qual modelo "superior" vai ser nesta
-     engine antes de o usuário confirmar.
-3. **Padrão** → a tabela abaixo no Claude Code; o modelo da sessão nas
+1. **Modelo pedido pelo usuário** pelo nome, na demanda ou no meio do
+   pipeline ("use opus no TL", "fable no Arquiteto") → passe esse modelo, em
+   qualquer engine: é o único caso em que fora do Claude Code um modelo
+   Claude pode ser pedido. Se a ferramenta de subagente não aceitar escolher
+   modelo ou não tiver esse, avise em 1 linha e rode no padrão;
+   nunca troque em silêncio por outro.
+2. **Padrão** → a tabela abaixo no Claude Code; o modelo da sessão nas
    outras engines.
+3. **Um degrau acima do padrão** (`haiku` → `sonnet` → `opus`), só no
+   Claude Code e só com motivo que você consegue escrever em uma linha:
+   - a etapa não convergiu na 2ª volta por limitação de raciocínio;
+   - a demanda é `grande` ou atravessa mais de um projeto, nas etapas que
+     decidem o desenho (TL, Refinador);
+   - o tier é `critical`, nas etapas que a tabela já não põe em `opus`
+     (Dev, QA).
+
+   Avise em 1 linha ao subir e registre em `Modelos:`. Não pergunte: até
+   `opus`, a decisão é sua. Nunca desça abaixo da tabela para economizar.
+
+## Subir para `fable`
+
+`fable` fica acima de `opus` e custa mais: é o único degrau que depende do
+usuário. Só no Claude Code.
+
+**Há acesso** quando esta sessão já roda em `fable`, ou quando a ferramenta
+de subagente aceita `fable` como valor de `model` (ele aparece na lista de
+modelos que ela descreve). Sem nenhum dos dois, o plano não tem `fable`: não
+pergunte e não tente.
+
+**Vale subir** quando errar custa caro e a etapa já roda em `opus`:
+
+- tier `critical`: Arquiteto, Antecipador, verificador do Revisor, Segurança;
+- demanda `grande` com decisão de arquitetura difícil de desfazer: Arquiteto;
+- etapa em `opus` que não convergiu na 2ª volta.
+
+Fora disso, `fable` não entra, mesmo havendo acesso.
+
+**Pergunte antes**, uma vez por pipeline, com a ferramenta de pergunta: no
+passo "Resumo" do assistente, ou na hora do retrabalho que não convergiu.
+*"Posso rodar <etapas> em `fable`? <motivo em uma frase>. Custa mais que
+`opus`."* Opções: **Não, manter `opus`** (padrão) · **Sim, nessas etapas**.
+
+- Sim → passe `model: "fable"` nessas etapas e grave em `Modelos:`.
+- Não, ou sem resposta → `opus`, e não pergunte de novo neste pipeline.
+- O disparo em `fable` falhou por modelo indisponível → refaça em `opus`,
+  avise em 1 linha, grave `Fable: sem acesso` em `Modelos:` e não tente nem
+  pergunte de novo.
+- **Modo autônomo** (`~/agentes-pipeline/agentes/AUTONOMO.md`): ninguém responde, então o
+  Orquestrador nunca sobe para `fable` sozinho. Só se a instrução pedir pelo
+  nome.
 
 | Modelo | Quem roda nele |
 |--------|----------------|
@@ -75,9 +98,6 @@ Precedência, por etapa:
 | `sonnet` | Analista, PO, BDD, Designer, TL, Refinador, Dev, QA, QA-Navegador, Conselheiro, Triador, Documentador, Revisor rápido (completo), lentes do Revisor, verificador do Revisor fora de `critical`, Segurança fora de `critical`, turnos do Grill e do Orquestrador-Design, especialistas de design (UX, Brand, Copywriter, Acessibilidade, Dev-Design), Avaliador no modo padrão, protótipos do `/orquestrador-plan` |
 | `opus` | Arquiteto (inclusive OPÇÕES do `/orquestrador-plan`), Antecipador (pre-mortem: uma chamada que poupa voltas do Dev), Mediador do conselho, Curador da retrospectiva (uma chamada, e a regra que ela propõe passa a valer em toda execução), Diagnosticador (causa de erro de produção: uma chamada, e um diagnóstico errado custa um card inteiro), verificador do Revisor em tier `critical`, Segurança em tier `critical`, `DESAFIANTE` e `AVALIADOR` em modo duelo (modo "Me Surpreenda") |
 
-- **Escalonamento:** subir um degrau (sonnet → opus) só com motivo
-  registrado — ex.: a mesma etapa não convergiu na 2ª volta por limitação
-  de raciocínio, ou o usuário pediu. Avise o usuário ao escalar.
 - **Ressalva de fork:** o override de modelo não funciona ao disparar um
   *fork* — um fork sempre roda no modelo de quem o disparou. Etapas do
   pipeline são sempre subagentes novos (`subagent_type: general-purpose`),
