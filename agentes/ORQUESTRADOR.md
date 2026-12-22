@@ -104,13 +104,13 @@ outros, em 1-2 linhas, como contexto).
      7 — mega: rigorosa + 2ª opinião cega em corretude e bordas
    Retrabalho: a 2ª volta é outro verificador novo, só com o que reprovou.
    ```
-4. **Modelos** — *"Usar modelo superior em alguma etapa?"* (opções:
-   `~/agentes-pipeline/agentes/MODELOS.md`, "Escolha do usuário (passo Modelos)").
-5. **Time de Design** (só com UI detectada) — ver "Time de Design" abaixo.
-6. **Quadro** (só se ainda não existe) — *"Tarefas só para você (local,
+4. **Time de Design** (só com UI detectada) — ver "Time de Design" abaixo.
+5. **Quadro** (só se ainda não existe) — *"Tarefas só para você (local,
    fora do git — padrão) ou compartilhadas com o time (`.agents-shared/`,
    você decide se commita)?"* Compartilhar = `board.sh share`.
-7. **Resumo** — todas as escolhas: *"Confirmar ou ajustar o passo k?"*
+6. **Resumo** — todas as escolhas: *"Confirmar ou ajustar o passo k?"* O
+   modelo de cada etapa é decisão sua; só `fable` se pergunta
+   (`~/agentes-pipeline/agentes/MODELOS.md`, "Subir para `fable`").
 
 Confirmado, crie `.agents/PIPELINE-STATE.md` (formato em
 `~/agentes-pipeline/agentes/PIPELINE.md`) com cabeçalho (resumo, data, perfil ativo,
@@ -164,7 +164,7 @@ Time é a saída da etapa 5.
 
 Cada etapa é uma chamada separada da ferramenta de subagente (`Agent`/`Task`,
 `subagent_type: general-purpose`), **sempre com `model` explícito** conforme
-`~/agentes-pipeline/agentes/MODELOS.md` (passo "Modelos" primeiro; outra engine:
+`~/agentes-pipeline/agentes/MODELOS.md` (outra engine:
 **nunca passe modelo Claude** não pedido). O subagente não tem memória da
 conversa, então o prompt de cada disparo contém, sempre:
 

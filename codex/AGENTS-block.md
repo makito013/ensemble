@@ -25,12 +25,11 @@ no contexto sozinhas, só quando chamadas por `$<nome>` (ex.: `$orquestrador`,
 `~/agentes-pipeline/agentes/ORQUESTRADOR.md` direto e assuma a persona a partir dele.
 
 **Modelo dos subagentes:** os arquivos do pipeline citam `haiku`, `sonnet`,
-`opus` e `claude-*` porque também servem ao Claude Code. Aqui, nunca passe
+`opus`, `fable` e `claude-*` porque também servem ao Claude Code. Aqui, nunca passe
 esses nomes a um subagente nem troque de provedor por conta própria: o
 subagente usa o modelo desta sessão
-(`~/agentes-pipeline/agentes/MODELOS.md`, "Fora do Claude Code"). Só a escolha do usuário muda isso — "superior" é o mais forte da
-mesma família do modelo da sessão; um modelo pedido pelo nome é tentado
-mesmo sendo de outro provedor (`MODELOS.md`, "Escolha do usuário").
+(`~/agentes-pipeline/agentes/MODELOS.md`, "Fora do Claude Code"). Só um modelo que o usuário pedir pelo nome muda isso: ele é tentado
+mesmo sendo de outro provedor (`MODELOS.md`, "Quem decide o modelo").
 
 Documentos de referência (leia sob demanda, não de antemão):
 
