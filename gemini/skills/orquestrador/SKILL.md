@@ -166,7 +166,7 @@ ativas:` — vai em todo disparo: é onde cada skill lê o tier) e crie o cartã
 - No final: apresenta resumo de tudo que foi feito, incluindo as regras de
   aprendizado candidatas identificadas na sessão, se houver alguma
 - Ao disparar cada subagente, peça que termine a resposta com uma seção opcional "Atualização de contexto sugerida" se aprender algo que muda o entendimento do projeto; ao final da sessão, consolide essas sugestões e pergunta ao usuário antes de gravar em `.agents/CONTEXTO.md` — nunca grava silenciosamente.
-- Qualquer agente pode disparar subagentes próprios para paralelizar partes do trabalho. Modelo: o desta sessão, sempre. Diante de complexidade real (refatoração ampla, lógica ambígua, código security-sensitive), suba o nível de esforço ou raciocínio, se a ferramenta tiver esse ajuste; nunca troque de modelo por conta própria.
+- Qualquer agente pode disparar subagentes próprios para paralelizar partes do trabalho. Modelo: o desta sessão, sempre. Diante de complexidade real (refatoração ampla, lógica ambígua, código security-sensitive), suba o nível de esforço ou raciocínio, se a ferramenta tiver esse ajuste; nunca troque de modelo por conta própria. **Ressalva:** uma variante da ferramenta de subagentes que sempre herda o modelo de quem a disparou não aceita outro modelo, nem o que o usuário pediu pelo nome — para isso, só subagentes "frescos".
 
 ## Decisões pendentes (contrato de handoff)
 
