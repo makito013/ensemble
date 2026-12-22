@@ -6,7 +6,7 @@ subagentes próprios.
 
 ## Regra
 
-**Só no Claude Code.** `haiku`, `sonnet` e `opus` (e qualquer `claude-*`
+**Só no Claude Code.** `haiku`, `sonnet`, `opus` e `fable` (e qualquer `claude-*`
 num frontmatter `model:`) são nomes de modelos Claude. Fora do Claude Code
 eles não valem — ver "Fora do Claude Code" abaixo.
 
@@ -39,7 +39,8 @@ decidiu no `PIPELINE-STATE.md` (linha `Modelos:`: `padrão`, ou só o que saiu
 do padrão, com o motivo) e aplique em todo disparo, inclusive retrabalho e
 retomada depois de um `/clear`.
 
-Por etapa, nesta ordem:
+Por etapa: o item 1 vence os outros; sem ele, vale o padrão (2), que o
+item 3 pode subir.
 
 1. **Modelo pedido pelo usuário** pelo nome, na demanda ou no meio do
    pipeline ("use opus no TL", "fable no Arquiteto") → passe esse modelo, em
@@ -47,18 +48,25 @@ Por etapa, nesta ordem:
    Claude pode ser pedido. Se a ferramenta de subagente não aceitar escolher
    modelo ou não tiver esse, avise em 1 linha e rode no padrão;
    nunca troque em silêncio por outro.
-2. **Padrão** → a tabela abaixo no Claude Code; o modelo da sessão nas
-   outras engines.
+2. **Padrão** → a tabela do fim deste arquivo no Claude Code; o modelo da
+   sessão nas outras engines.
 3. **Um degrau acima do padrão** (`haiku` → `sonnet` → `opus`), só no
-   Claude Code e só com motivo que você consegue escrever em uma linha:
-   - a etapa não convergiu na 2ª volta por limitação de raciocínio;
-   - a demanda é `grande` ou atravessa mais de um projeto, nas etapas que
-     decidem o desenho (TL, Refinador);
-   - o tier é `critical`, nas etapas que a tabela já não põe em `opus`
-     (Dev, QA).
+   Claude Code. Suba nestes casos, e só neles:
+   - a demanda é **grande** (várias áreas, risco alto, ou mais de um
+     projeto: é a leitura rasa do início que diz): TL e Refinador;
+   - o tier é `critical`: Dev e QA;
+   - o retrabalho não convergiu na 2ª volta e o usuário mandou tentar de
+     novo: a etapa que refaz o trabalho (normalmente o Dev), na nova
+     tentativa.
 
    Avise em 1 linha ao subir e registre em `Modelos:`. Não pergunte: até
    `opus`, a decisão é sua. Nunca desça abaixo da tabela para economizar.
+   Se o tier mudar no meio do pipeline, refaça esta conta para as etapas
+   que ainda não rodaram.
+
+Um fluxo que escreve o modelo de uma etapa (`model: "sonnet"` no Refinador,
+por exemplo) está repetindo o padrão da tabela: os itens 1 e 3 e a regra do
+`fable` valem por cima dele.
 
 ## Subir para `fable`
 
@@ -68,29 +76,46 @@ usuário. Só no Claude Code.
 **Há acesso** quando esta sessão já roda em `fable`, ou quando a ferramenta
 de subagente aceita `fable` como valor de `model` (ele aparece na lista de
 modelos que ela descreve). Sem nenhum dos dois, o plano não tem `fable`: não
-pergunte e não tente.
+pergunte e não tente. É o melhor sinal que existe, não uma garantia: a lista
+vem da versão da ferramenta, e o plano pode não cobrir. Por isso a falha do
+disparo também conta (abaixo).
 
 **Vale subir** quando errar custa caro e a etapa já roda em `opus`:
 
 - tier `critical`: Arquiteto, Antecipador, verificador do Revisor, Segurança;
-- demanda `grande` com decisão de arquitetura difícil de desfazer: Arquiteto;
-- etapa em `opus` que não convergiu na 2ª volta.
+- demanda grande com decisão de arquitetura difícil de desfazer: Arquiteto;
+- retrabalho que não convergiu na 2ª volta com a etapa já em `opus`.
 
 Fora disso, `fable` não entra, mesmo havendo acesso.
 
-**Pergunte antes**, uma vez por pipeline, com a ferramenta de pergunta: no
-passo "Resumo" do assistente, ou na hora do retrabalho que não convergiu.
-*"Posso rodar <etapas> em `fable`? <motivo em uma frase>. Custa mais que
-`opus`."* Opções: **Não, manter `opus`** (padrão) · **Sim, nessas etapas**.
+**Pergunte antes**, com a ferramenta de pergunta, **uma vez por pipeline**:
+no passo "Resumo" do assistente, depois de o usuário confirmar o resumo; ou,
+se ali não havia motivo, na primeira vez em que um motivo aparecer (tier que
+virou `critical`). Comando sem assistente (`/orquestrador-pr`,
+`/orquestrador-plan`, `/orquestrador-refinar`, perfil trivial, tarefa já
+refinada): a mesma pergunta, uma vez, antes do primeiro disparo que se
+encaixa em "Vale subir"; sem `PIPELINE-STATE.md`, a resposta vale até o
+comando terminar. *"Posso rodar <etapas> em
+`fable`? <motivo em uma frase>. Custa mais que `opus`."* Opções: **Não,
+manter `opus`** (padrão) · **Sim, nessas etapas**.
 
 - Sim → passe `model: "fable"` nessas etapas e grave em `Modelos:`.
-- Não, ou sem resposta → `opus`, e não pergunte de novo neste pipeline.
-- O disparo em `fable` falhou por modelo indisponível → refaça em `opus`,
-  avise em 1 linha, grave `Fable: sem acesso` em `Modelos:` e não tente nem
-  pergunte de novo.
+- Não, ou sem resposta → `opus`. Grave `Fable: recusado` em `Modelos:` e
+  não pergunte de novo neste pipeline, nem depois de um `/clear`.
+- O disparo em `fable` falhou por modelo indisponível, ou voltou dizendo
+  que rodou em outro modelo → refaça em `opus`, avise em 1 linha, grave
+  `Fable: sem acesso` em `Modelos:` e não tente nem pergunte de novo.
+- **Retrabalho que não convergiu.** Ali o Orquestrador já para e leva a
+  decisão ao usuário (`ORQUESTRADOR.md`, teto de convergência). Havendo
+  acesso, "tentar de novo em `fable`" entra como uma das opções dessa
+  pergunta, mesmo com `Fable: recusado`: quem decide é ele, e não é uma
+  pergunta a mais.
 - **Modo autônomo** (`~/agentes-pipeline/agentes/AUTONOMO.md`): ninguém responde, então o
   Orquestrador nunca sobe para `fable` sozinho. Só se a instrução pedir pelo
-  nome.
+  nome. A subida até `opus` (item 3) vale igual, e o aviso de 1 linha vai
+  para o resumo da entrega.
+
+## Tabela
 
 | Modelo | Quem roda nele |
 |--------|----------------|
@@ -108,5 +133,6 @@ passo "Resumo" do assistente, ou na hora do retrabalho que não convergiu.
 ## Subagentes próprios
 
 Qualquer agente deste pipeline pode disparar subagentes próprios para
-paralelizar partes independentes do seu trabalho, seguindo a mesma tabela
-(na dúvida, `sonnet`) e passando `model` explicitamente.
+paralelizar partes independentes do seu trabalho, seguindo a tabela acima
+(na dúvida, `sonnet`) e passando `model` explicitamente. Subagente próprio
+nunca usa `fable` nem sobe degrau: isso é decisão do Orquestrador.

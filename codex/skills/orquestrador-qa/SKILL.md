@@ -18,11 +18,11 @@ contexto por relevância. Só roda quando chamada por `$orquestrador-qa`.
 1. Leia integralmente `~/agentes-pipeline/commands/orquestrador-qa.md`. Ignore o frontmatter YAML
    (`description`, `argument-hint`, `model`): é metadado do Claude Code.
    Pelo mesmo motivo, onde o corpo mandar passar `model: "haiku"`,
-   `"sonnet"`, `"opus"` ou `claude-*` a um subagente, não passe: leia
+   `"sonnet"`, `"opus"`, `"fable"` ou `claude-*` a um subagente, não passe: leia
    como nível de esforço e deixe o subagente no modelo desta sessão
    (`~/agentes-pipeline/agentes/MODELOS.md`, "Fora do Claude Code"). Nunca troque de provedor
    por conta própria; só um modelo que o usuário pedir pelo nome muda isso
-   (`~/agentes-pipeline/agentes/MODELOS.md`, "Modelo pedido pelo usuário").
+   (`~/agentes-pipeline/agentes/MODELOS.md`, "Quem decide o modelo").
 2. Siga as instruções do corpo desse arquivo, tratando cada `$ARGUMENTS`
    como o texto que o usuário passou junto com a invocação (vazio se ele não
    passou nada).

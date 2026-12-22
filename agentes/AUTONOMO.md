@@ -46,8 +46,8 @@ texto são as respostas.
 - O assistente de configuração não roda. As escolhas dele viram padrões:
   - **Time e rigor:** definidos pelo tamanho da demanda (tabela do fluxo do
     comando), respeitando `.agents/TEAM.md` se existir.
-  - **Revisores e modelos:** os padrões de `~/agentes-pipeline/agentes/PIPELINE.md` e
-    `~/agentes-pipeline/agentes/MODELOS.md`.
+  - **Revisores e modelos:** os padrões de `~/agentes-pipeline/agentes/PIPELINE.md` e o
+    que `~/agentes-pipeline/agentes/MODELOS.md` decide sem perguntar (nunca `fable`).
   - **Time de Design:** só se a instrução pedir.
   - **Quadro:** o que existir; se não existir, local.
 - Os gates do fluxo interativo (pós-Analista, aprovação do refinamento,

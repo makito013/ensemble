@@ -213,6 +213,21 @@ check "$A/MODELOS.md" '## Subir para `fable`' "MODELOS.md: regra para subir para
 check "$A/MODELOS.md" 'aceita `fable`' "MODELOS.md: diz como saber se há acesso ao fable"
 check "$A/MODELOS.md" 'Posso rodar' "MODELOS.md: subir para fable é pergunta ao usuário"
 check "$A/MODELOS.md" 'Fable: sem acesso' "MODELOS.md: fable indisponível é registrado e não se pergunta de novo"
+check "$A/MODELOS.md" 'Fable: recusado' "MODELOS.md: o não do usuário fica gravado e vale depois de um /clear"
+check "$A/MODELOS.md" 'uma vez por pipeline' "MODELOS.md: a pergunta do fable é feita uma vez"
+check "$A/PIPELINE.md" 'Fable: recusado | sem acesso' "PIPELINE-STATE.md guarda a resposta sobre o fable"
+check "$A/MODELOS.md" 'Não pergunte: até' "MODELOS.md: até opus o Orquestrador decide sem perguntar"
+check "$A/MODELOS.md" 'pergunte e não tente' "MODELOS.md: sem acesso ao fable, não pergunta nem tenta"
+check "$A/MODELOS.md" 'Comando sem assistente' "MODELOS.md: a pergunta do fable vale também fora do assistente"
+check "$A/MODELOS.md" 'nunca usa `fable` nem sobe degrau' "MODELOS.md: subagente próprio não sobe de modelo"
+check "$A/MODELOS.md" '## Tabela' "MODELOS.md: a tabela tem a sua seção"
+check "$A/AUTONOMO.md" 'nunca `fable`' "AUTONOMO.md: modo autônomo não usa fable"
+for f in "$ROOT/codex/AGENTS-block.md" "$G/orquestrador/SKILL.md"; do
+  check_absent "$f" 'Escolha do usuário' "${f#"$ROOT"/}: não cita a seção removida"
+  check_absent "$f" '"superior"' "${f#"$ROOT"/}: sem o modelo superior"
+  check_absent "$f" 'Escale para um modelo' "${f#"$ROOT"/}: não troca de modelo por conta própria"
+done
+[[ "$(bash "$ROOT/scripts/gen-command-dispatchers.sh" check 2>/dev/null | tr -d '\r' | tail -1)" == IN_SYNC || "${OS:-}" == Windows_NT ]] && pass "dispatchers gerados em dia" || bad "dispatchers fora de sincronia com o gerador"
 check "$A/MODELOS.md" 'nunca troque em silêncio' "MODELOS.md: modelo pedido indisponível é avisado"
 check "$A/MODELOS.md" 'nunca sobe para `fable`' "MODELOS.md: modo autônomo não sobe para fable sozinho"
 check_absent "$A/MODELOS.md" 'passo Modelos' "MODELOS.md: não há mais passo de escolha de modelo"
@@ -227,11 +242,11 @@ check "$A/ORQUESTRADOR.md" 'Subir para `fable`' "ORQUESTRADOR.md: o resumo apont
 check_absent "$ROOT/README.md" 'superior em todas as etapas' "README: sem o passo de modelos"
 check "$ROOT/README.md" 'Posso rodar' "README: explica a pergunta do fable"
 check "$A/PIPELINE.md" 'Modelos: <padrão' "PIPELINE-STATE.md grava os modelos decididos"
-check "$A/scripts/pipeline-status.sh" "field 'Modelos'" "pipeline-status mostra os modelos escolhidos"
+check "$A/scripts/pipeline-status.sh" "field 'Modelos'" "pipeline-status mostra os modelos decididos"
 for f in "$ROOT"/codex/skills/*/SKILL.md "$ROOT"/cursor/skills/*/SKILL.md; do
   n="${f#"$ROOT"/}"
   [[ "$n" == */init-project/* ]] && continue
-  check "$f" 'Modelo pedido pelo usuário' "$n respeita o modelo que o usuário pedir pelo nome"
+  check "$f" '"Quem decide o modelo"' "$n respeita o modelo que o usuário pedir pelo nome"
   check_absent "$f" 'passo Modelos' "$n não aponta para o passo Modelos"
 done
 

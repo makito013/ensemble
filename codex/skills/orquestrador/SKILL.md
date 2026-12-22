@@ -28,12 +28,12 @@ contexto por relevância. Só roda quando chamada por `$orquestrador`.
    de modelo em `~/agentes-pipeline/agentes/MODELOS.md`). Os demais documentos sob demanda só
    quando `ORQUESTRADOR.md` mandar.
 5. **Modelo:** você não está no Claude Code. Onde qualquer arquivo mandar
-   passar `model: "haiku"`, `"sonnet"`, `"opus"` ou `claude-*`, não passe:
+   passar `model: "haiku"`, `"sonnet"`, `"opus"`, `"fable"` ou `claude-*`, não passe:
    leia como nível de esforço e deixe o subagente no modelo desta sessão
    (`~/agentes-pipeline/agentes/MODELOS.md`, "Fora do Claude Code"). Nunca troque de provedor
    por conta própria. Exceção: um modelo que o usuário pedir pelo nome é
    tentado, mesmo sendo de outro provedor (`~/agentes-pipeline/agentes/MODELOS.md`,
-   "Modelo pedido pelo usuário"). Não há passo de escolha de modelo.
+   "Quem decide o modelo"). Não há passo de escolha de modelo.
 
 Se `~/agentes-pipeline/agentes/ORQUESTRADOR.md` não existir, pare e reporte: o pipeline
 ainda não foi instalado nesta máquina (rode o `install.sh` do repositório).
