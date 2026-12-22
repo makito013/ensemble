@@ -1,0 +1,19 @@
+{
+  "candidates": [
+    {
+      "id": "C1",
+      "persona": "DEV.md",
+      "rule": "Antes de encerrar, rode os testes do projeto.",
+      "count": 1,
+      "cards": [
+        "20261201-carrinho"
+      ],
+      "origins": []
+    }
+  ],
+  "signals": [],
+  "skipped": {
+    "decided": 0,
+    "malformed": 0
+  }
+}

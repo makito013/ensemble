@@ -1,0 +1,3 @@
+# Loja
+
+Rode `npm start`.

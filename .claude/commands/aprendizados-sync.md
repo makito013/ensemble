@@ -38,4 +38,6 @@ Passos:
    removendo as entradas processadas. Se não sobrar nenhuma entrada, remova
    o arquivo.
 5. Resuma ao usuário: quantas regras foram aplicadas, em quais personas, e
-   quantas foram descartadas.
+   quantas foram descartadas. Para cada persona alterada que tem pasta em
+   `casos-ouro/`, lembre que `/casos-ouro <PERSONA>` mede a mudança antes do
+   commit (custa chamadas de modelo; só roda se o usuário pedir).

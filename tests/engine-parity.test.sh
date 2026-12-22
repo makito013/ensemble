@@ -278,7 +278,8 @@ done
 
 # aprendizados-sync: writes into agentes/*.md and gemini/skills/ of THIS repo,
 # so it only makes sense in the source repo (lives only in .claude/commands/).
-CMD_EXCEPTIONS=" aprendizados-sync "
+# casos-ouro: measures the source personas against casos-ouro/, same reason.
+CMD_EXCEPTIONS=" aprendizados-sync casos-ouro "
 
 cmds="$( { ls "$ROOT"/commands/*.md; ls "$ROOT"/.claude/commands/*.md; } \
   | xargs -n1 basename | sed 's/\.md$//' | LC_ALL=C sort -u)"
