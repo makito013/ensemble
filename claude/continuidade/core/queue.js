@@ -19,6 +19,10 @@ function defaultConfigDir() {
 }
 
 function main() {
+  // TaskNexus resumes its own automation chats; queuing them here would make two processes
+  // write to the same conversation.
+  if (process.env.TASKNEXUS_AUTOMATION_RUN_ID) return;
+
   const raw = readStdin();
   let payload = {};
   try {
