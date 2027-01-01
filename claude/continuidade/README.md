@@ -67,6 +67,8 @@ A cada execução, o watcher percorre `~/.claude-resume-queue/*.json`:
 retomar com sucesso, e `/pausar-trabalho` avisa quando sobrescreve uma pausa
 anterior do mesmo diretório.
 
+**Chats de automação do TaskNexus ficam de fora:** com `TASKNEXUS_AUTOMATION_RUN_ID` no ambiente, o `queue.js` não enfileira nada, porque o próprio TaskNexus retoma essas conversas.
+
 ## Rodar de novo (atualizar)
 
 Rodar `install.sh`/`install.ps1` de novo no mesmo `--target` é seguro —

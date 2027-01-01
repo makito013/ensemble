@@ -7,6 +7,9 @@ trap 'rm -rf "$FIXTURE"' EXIT
 export CLAUDE_CONTINUIDADE_QUEUE_DIR="$FIXTURE/queue"
 export CLAUDE_CONFIG_DIR="$FIXTURE/.claude-perfil-teste"
 
+# Inherited when the tests run inside a TaskNexus automation chat.
+unset TASKNEXUS_AUTOMATION_RUN_ID
+
 fail=0
 
 echo '{"cwd":"/tmp/projeto-x","session_id":"sess-abc"}' | node "$CLI"
@@ -64,6 +67,20 @@ if [[ -s "$FIXTURE2/stderr.log" ]]; then
   echo "PASS: aviso foi escrito no stderr"
 else
   echo "FAIL: stderr vazio (aviso não foi escrito)"
+  fail=1
+fi
+
+# A TaskNexus automation chat is resumed by TaskNexus, so it is never queued
+FIXTURE3="$(mktemp -d)"
+trap 'rm -rf "$FIXTURE" "$FIXTURE2" "$FIXTURE3"' EXIT
+export CLAUDE_CONTINUIDADE_QUEUE_DIR="$FIXTURE3/queue"
+
+echo '{"cwd":"/tmp/projeto-x","session_id":"sess-auto"}' | TASKNEXUS_AUTOMATION_RUN_ID=run-1 node "$CLI"
+
+if [[ -z "$(find "$FIXTURE3" -name '*.json')" ]]; then
+  echo "PASS: chat de automacao do TaskNexus nao entra na fila"
+else
+  echo "FAIL: chat de automacao do TaskNexus entrou na fila"
   fail=1
 fi
 
